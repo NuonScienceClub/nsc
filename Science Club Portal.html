@@ -1,0 +1,671 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>NUØN Science Club</title><meta name="description" content="NUØN Science Club is a student-led community for exploring science through projects, experiments, research, and collaboration."><meta name="theme-color" content="#263966"><meta property="og:title" content="NUØN Science Club"><meta property="og:description" content="Big questions. Curious minds. Science for everyone."><meta property="og:type" content="website"><meta property="og:image" content="science-club-poster.jpg"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:search" content="A high school science club website with a welcome page, about page, multi-step member and coordinator application forms, FAQ and help, application status and a privacy statement.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* Layout: lab-notebook portal; periodic-table tiles are the three main links */
+:root{color-scheme:light;--bg:#eef2f4;--card:#fff;--ink:#12333a;--mute:#51696f;--line:#d3dee2;--cyan:#12c4de;--cyanbg:#dff7fb;--teal:#0b7a75;--deep:#075954;--bad:#b3261e;
+--head:'Space Grotesk',system-ui,sans-serif;--body:Inter,system-ui,sans-serif}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+.wrap{max-width:940px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{background:var(--card);border-bottom:3px solid var(--cyan)}
+header .wrap{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;justify-content:space-between;padding-block:12px}
+.brand{font:700 18px var(--head);text-decoration:none;color:var(--ink);display:flex;gap:8px;align-items:center}
+nav{display:flex;flex-wrap:wrap;gap:4px}
+nav a{text-decoration:none;color:var(--mute);padding:4px 10px;border-radius:6px;font-size:14px;font-weight:500}
+nav a[aria-current]{background:var(--cyanbg);color:var(--deep)}
+main{padding-block:24px 40px;min-height:60vh}
+h1,h2,h3{font-family:var(--head);line-height:1.2;text-wrap:balance;margin:0 0 12px}
+h1{font-size:clamp(30px,6vw,48px)}h2{font-size:28px}h3{font-size:18px;color:var(--teal)}
+p{max-width:65ch;margin:0 0 12px}
+a{color:var(--teal)}
+.hero{display:flex;flex-wrap:wrap;gap:24px;align-items:center;background:linear-gradient(135deg,#fff 40%,var(--cyanbg));border:1px solid var(--line);border-radius:16px;padding:28px}
+.hero>div{flex:1 1 320px;min-width:0}.hero svg{width:220px;max-width:100%;margin:auto}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;margin-top:20px}
+.tile{display:block;text-decoration:none;color:var(--ink);background:var(--card);border:2px solid var(--teal);border-radius:8px;padding:16px;transition:transform .15s,background .15s}
+.tile:hover{transform:translateY(-3px);background:var(--cyanbg)}
+.tile small{display:block;color:var(--mute)}.tile b{display:block;font:700 54px/1.1 var(--head);color:var(--teal)}
+.tile strong{display:block;font-family:var(--head);font-size:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:24px}
+.card+.card{margin-top:16px}
+label,legend{display:block;font-weight:600;margin-bottom:6px;padding:0}
+.f{margin:0 0 18px}fieldset{border:0;padding:0;margin:0 0 18px}
+input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid #a9bcc2;border-radius:8px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{font-weight:500;margin:0;border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer;display:flex;gap:8px;align-items:center}
+.opts label:has(:checked){background:var(--cyanbg);border-color:var(--teal)}
+input[type=radio],input[type=checkbox]{accent-color:var(--teal)}
+button{font:600 15px var(--body);background:var(--teal);color:#fff;border:2px solid var(--teal);border-radius:8px;padding:10px 20px;cursor:pointer}
+button.alt{background:#fff;color:var(--teal)}button:disabled{opacity:.6;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;margin-top:8px}
+.steps{display:flex;gap:6px;margin:0 0 20px;padding:0;list-style:none}
+.steps li{flex:1;min-width:0;border-top:6px solid var(--line);padding-top:6px;font-size:13px;color:var(--mute)}
+.steps li.on{border-color:var(--cyan);color:var(--ink);font-weight:600}.steps li.past{border-color:var(--teal)}
+.err{color:var(--bad);font-weight:600}.note{color:var(--mute);font-size:14px}
+.pill{display:inline-block;background:var(--cyanbg);color:var(--deep);border-radius:20px;padding:2px 12px;font-weight:600;font-size:14px}
+details{border-bottom:1px solid var(--line);padding:10px 0}summary{cursor:pointer;font-weight:600}
+dl{margin:8px 0}dt{font-weight:600;margin-top:8px}dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+footer{border-top:1px solid var(--line);font-size:14px;color:var(--mute)}footer .wrap{padding-block:16px}
+
+/* ===== Layout v2: academy-style landing (pill buttons, eyebrow labels, rounded bands, big footer) ===== */
+.wrap{max-width:1120px}
+main.page{max-width:780px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;border-bottom:1px solid var(--line)}
+header .wrap{padding-block:14px}
+.brand{font-size:20px;letter-spacing:-.01em}
+nav{gap:2px}
+nav a{border-radius:999px;padding:8px 14px;font-weight:600;color:var(--ink)}
+nav a:hover{background:var(--bg)}
+nav a[aria-current]{background:var(--ink);color:#fff}
+.btn,button{border-radius:999px}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--body);text-decoration:none;padding:12px 24px;background:var(--teal);color:#fff;border:2px solid var(--teal);transition:transform .15s,background .15s}
+.btn:hover{transform:translateY(-2px);background:var(--deep)}
+.btn.alt{background:transparent;color:var(--ink);border-color:var(--ink)}
+.btn.alt:hover{background:var(--ink);color:#fff}
+.btn.cy{background:var(--cyan);border-color:var(--cyan);color:var(--ink)}
+.btn.cy:hover{background:#fff}
+.eyebrow{display:block;font:700 13px var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--teal);margin:0 0 10px}
+main.home{padding-block:20px 0;display:flex;flex-direction:column;gap:72px}
+.hero2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:40px;align-items:center;background:linear-gradient(135deg,#fff 35%,var(--cyanbg));border:1px solid var(--line);border-radius:32px;padding:clamp(24px,5vw,64px)}
+.hero2 h1{font-size:clamp(34px,5.4vw,64px);letter-spacing:-.025em;line-height:1.05;margin:0 0 16px}
+.hero2 .lead{font-size:18px;color:var(--mute);max-width:46ch}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin:24px 0 8px}
+.free{display:inline-flex;gap:8px;align-items:center;background:var(--ink);color:#fff;border-radius:999px;padding:6px 16px;font:700 12px var(--head);letter-spacing:.12em;text-transform:uppercase;margin-bottom:18px}
+.free i{width:8px;height:8px;border-radius:50%;background:var(--cyan)}
+.art{background:#fff;border:1px solid var(--line);border-radius:24px;padding:24px;display:grid;place-items:center}
+.art svg{width:100%;max-width:320px;height:auto}
+.trust{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);margin-top:28px;padding-top:18px;color:var(--mute);font-size:14px}
+.trust b{display:block;font:700 22px var(--head);color:var(--ink)}
+.sec-h{max-width:720px;margin-bottom:28px}
+.sec-h h2{font-size:clamp(28px,4vw,44px);letter-spacing:-.02em;margin:0 0 12px}
+.sec-h p{color:var(--mute);font-size:17px}
+.path{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;list-style:none;margin:0;padding:0;overflow-x:clip}
+.path li{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.path .n{width:44px;height:44px;border-radius:50%;background:var(--cyanbg);color:var(--deep);display:grid;place-items:center;font:700 18px var(--head)}
+.path h3{color:var(--ink);margin:6px 0 0}.path p{color:var(--mute);margin:0}
+.why{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;overflow-x:clip}
+.why article{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:24px}
+.hero2.slide-ready,.path li.slide-ready,.why article.slide-ready,.faq-list details.slide-ready,.welcome-poster.slide-ready,.band.slide-ready,.about-intro.slide-ready,.about-explore.slide-ready,.join-choice.slide-ready{transition:opacity .55s ease,transform .65s cubic-bezier(.2,.8,.2,1)}
+@media(prefers-reduced-motion:no-preference){
+ .hero2.slide-ready,.path li.slide-ready,.why article.slide-ready,.faq-list details.slide-ready,.welcome-poster.slide-ready,.band.slide-ready,.about-intro.slide-ready,.about-explore.slide-ready,.join-choice.slide-ready{opacity:0;transform:translateX(var(--slide-offset))}
+ .hero2.slide-ready.is-visible,.path li.slide-ready.is-visible,.why article.slide-ready.is-visible,.faq-list details.slide-ready.is-visible,.welcome-poster.slide-ready.is-visible,.band.slide-ready.is-visible,.about-intro.slide-ready.is-visible,.about-explore.slide-ready.is-visible,.join-choice.slide-ready.is-visible{opacity:1;transform:translateX(0)}
+ .hero2{--slide-offset:-44px}
+ .join-choice.member-choice{--slide-offset:-44px}
+ .join-choice.coordinator-choice{--slide-offset:44px}
+ .about-intro{--slide-offset:-44px}
+ .about-explore{--slide-offset:44px}
+ .welcome-poster{--slide-offset:44px}
+ .band{--slide-offset:-44px}
+ .path li:nth-child(odd),.why article:nth-child(odd),.faq-list details:nth-child(odd){--slide-offset:-44px}
+ .path li:nth-child(even),.why article:nth-child(even),.faq-list details:nth-child(even){--slide-offset:44px}
+}
+.why .feature-sticker{display:grid;place-items:center;width:64px;height:64px;margin-bottom:14px;background:#fffdf7;border:2px solid #263966;border-radius:18px;box-shadow:4px 4px 0 #26396633;transform:rotate(-4deg)}
+.why article:nth-child(even) .feature-sticker{transform:rotate(4deg)}
+.why .feature-sticker svg{width:48px;height:48px}
+.why h3{color:var(--ink);margin-bottom:8px}.why p{margin:0;color:var(--mute)}
+.progs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.prog{display:flex;flex-direction:column;gap:12px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:28px;padding:12px 12px 24px;transition:transform .15s,box-shadow .15s}
+.prog:hover{transform:translateY(-4px);box-shadow:0 14px 30px -18px var(--teal)}
+.prog .pic{height:150px;border-radius:20px;background:linear-gradient(135deg,var(--cyanbg),#fff);display:grid;place-items:center;font:700 56px var(--head);color:var(--teal)}
+.prog.dark .pic{background:var(--deep);color:var(--cyan)}
+.prog .tag{align-self:flex-start;margin:0 12px;background:var(--cyanbg);color:var(--deep);border-radius:999px;padding:2px 12px;font:700 12px var(--head);letter-spacing:.08em;text-transform:uppercase}
+.prog h3{margin:0 12px;color:var(--ink);font-size:22px}.prog p{margin:0 12px;color:var(--mute)}
+.prog span.go{margin:auto 12px 0;font-weight:700;color:var(--teal)}
+.band{background:var(--deep);color:#fff;border-radius:32px;padding:clamp(28px,6vw,72px);display:grid;gap:12px;justify-items:start}
+.band h2{font-size:clamp(28px,4.4vw,48px);letter-spacing:-.02em;margin:0}.band p{color:#d5f3f1;font-size:18px}
+.band .eyebrow{color:var(--cyan)}
+.band .cta{margin-top:8px}
+.home details{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:4px 20px;margin-bottom:10px}
+.home summary{padding:14px 0;font-size:17px}.home details p{color:var(--mute)}
+footer{margin-top:72px;background:var(--ink);color:#c9dde0;border-top:0}
+footer a{color:#fff}
+footer .wrap{padding-block:48px 28px}
+.fgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:32px}
+.contact-links{line-height:1.15}
+.contact-links p{margin:0}
+.fgrid h4{font:700 13px var(--head);letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);margin:0 0 12px}
+.fgrid ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.fgrid a{text-decoration:none}.fgrid a:hover{text-decoration:underline}
+.fbrand{font:700 22px var(--head);color:#fff}
+.fcopy{border-top:1px solid #2c5560;margin-top:32px;padding-top:18px;display:flex;flex-wrap:wrap;gap:8px 20px;justify-content:space-between;font-size:14px}
+@media(max-width:860px){.hero2,.path,.why,.progs,.fgrid{grid-template-columns:minmax(0,1fr)}main.home{gap:56px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* A warm, dotted lab-notebook look across every page. */
+:root{--bg:#f7f4e9;--card:#d7a0a8;--ink:#263966;--mute:#59657a;--line:#ded9c8;--cyan:#68c9c1;--cyanbg:#e2f3ed;--teal:#607449;--deep:#263d70;--bad:#a83c36;--imperial-purple:#66023c;--peach:#ffcba4}
+body{background-color:var(--bg);background-image:radial-gradient(#c9c6b5 0.8px,transparent 0.8px);background-size:18px 18px}
+header{background:rgba(255,253,247,.96);border-bottom:2px solid var(--cyan)}
+.hero2{background:linear-gradient(135deg,#fffdf7 30%,#e2f3ed);position:relative;overflow:hidden}
+.hero2{border-left:8px solid var(--peach);border-right:8px solid var(--imperial-purple)}
+.art{background:#f8f6ed;position:relative;min-height:290px;border:2px dashed #c9c6b5}
+.art svg{position:relative;z-index:1}
+.sticker{position:absolute;z-index:2;display:grid;place-items:center;width:52px;height:52px;border:2px solid #fffdf7;border-radius:16px;background:#fffdf7;box-shadow:0 3px 0 #d9d4c2,0 6px 12px #26396620;font-size:30px;transform:rotate(-9deg)}
+.sticker.s1{top:12px;left:8px}.sticker.s2{top:12px;right:12px;transform:rotate(8deg)}
+.sticker.s3{bottom:12px;left:18px;transform:rotate(7deg)}.sticker.s4{bottom:14px;right:12px;transform:rotate(-7deg)}
+.sticker.s5{top:46%;right:0;transform:rotate(10deg)}.sticker.s6{top:52%;left:0;transform:rotate(-8deg)}
+.hero2 .free{background:var(--deep)}.hero2 .free i{background:var(--cyan)}
+.progs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.prog{border:2px solid var(--line);box-shadow:0 5px 0 #ded9c8}
+.prog .pic{background-color:#e2f3ed;background-image:radial-gradient(#c9c6b5 .8px,transparent .8px);background-size:14px 14px}
+.prog.dark .pic{background:var(--deep)}
+.prog .pic{font-size:64px}
+.why article{color:var(--ink)}
+.why article h3,.why article p{color:var(--ink)}
+.why article:nth-child(1){background:#a8e600}
+.why article:nth-child(2){background:#fff44f}
+.why article:nth-child(3){background:#ff6b6b}
+.why article:nth-child(4){background:#7fff00}
+.why article:nth-child(5){background:#ff66b2}
+.why article:nth-child(6){background:#00cfea}
+.path li{color:#fff}
+.path li h3,.path li p{color:#fff}
+.path li:nth-child(1){background:#ffb21c}
+.path li:nth-child(1) h3,.path li:nth-child(1) p{color:var(--ink)}
+.path li:nth-child(2){background:#43c5d4}
+.path li:nth-child(2) h3,.path li:nth-child(2) p{color:var(--ink)}
+.path li:nth-child(3){background:#f47738}
+.path li:nth-child(3) h3,.path li:nth-child(3) p{color:var(--ink)}
+.faq-list{overflow-x:clip}
+.faq-list details{border:0;border-radius:16px;padding:12px 20px;margin:0 0 10px;color:var(--ink)}
+.faq-list details summary,.faq-list details p{color:var(--ink)}
+.faq-list details p{margin:8px 0 0}
+.faq-list details:nth-child(1){background:#8bcfc5}
+.faq-list details:nth-child(2){background:#aebee0}
+.faq-list details:nth-child(3){background:#d7a5b0}
+.faq-list details:nth-child(4){background:#c5afe0}
+.faq-list details:nth-child(5){background:#8bc9d8}
+.faq-list details:nth-child(6){background:#e79bb5}
+.faq-list details:nth-child(7){background:#9bcbb1}
+.faq-list details:nth-child(8){background:#f47738}
+.band{background:var(--deep)}
+.band .eyebrow{color:var(--peach)}
+.btn:not(.alt):not(.cy){background:var(--imperial-purple);border-color:var(--imperial-purple)}
+.btn:not(.alt):not(.cy):hover{background:#4f0130}
+nav a[aria-current]{background:var(--imperial-purple);color:#fff}
+footer{border-top:5px solid var(--peach)}
+footer .fgrid h4{color:var(--peach)}
+.pill,.opts label:has(:checked){background:var(--cyanbg);color:var(--deep)}
+.steps li.on{border-color:var(--cyan)}
+.important{border-left:5px solid var(--teal);background:var(--cyanbg);border-radius:8px;padding:12px 16px;color:var(--deep);font-weight:600}
+.optional-block{border:1px dashed var(--line);border-radius:12px;padding:16px;margin:12px 0 18px}
+.optional-block h3{margin-top:0}
+@media(max-width:600px){.art{min-height:240px}.sticker{width:44px;height:44px;font-size:25px}.hero2{gap:22px}}
+@media(max-width:700px){
+ .progs{grid-template-columns:minmax(0,1fr)}
+}
+/* Keep all copy black and lighten dark text surfaces for contrast. */
+body *{color:#000!important}
+nav a[aria-current]{background:#56c9d3}
+.application-card{background:#a8e6cf}
+.application-card label,.application-card legend{font-weight:700}
+.application-card .opts label{font-weight:600}
+.application-card input:not([type=radio]):not([type=checkbox]),.application-card select,.application-card textarea{font-weight:600}
+.about-intro{background:#87ceeb}
+.about-explore{background:#b995e5}
+.welcome-poster{display:flex;justify-content:center}
+.welcome-poster img{display:block;width:min(100%,460px);height:auto;border:2px solid #b995e5;border-radius:22px;box-shadow:0 10px 24px #26396620}
+.hero2 .free{background:var(--cyanbg)}
+.btn:not(.alt):not(.cy){background:var(--peach);border-color:var(--peach)}
+.btn:not(.alt):not(.cy):hover{background:#f1b64a}
+.btn.alt:hover{background:var(--peach)}
+.btn.cy{background:#56c9d3;border-color:#56c9d3}
+button{background:var(--cyanbg);border-color:var(--teal)}
+.band{background:#f1d8ce}
+.band .btn.alt{border-color:#000!important}
+footer{background:#7986cb}
+.join-choice.member-choice{background:#43c5d4}
+.join-choice.coordinator-choice{background:#ffb21c}
+.join-choice.member-choice .pic{background:#b8edf1;background-image:none}
+.join-choice.coordinator-choice .pic{background:#ffe0a6;background-image:none}
+.join-choice .pic svg{width:150px;height:150px}
+</style>
+
+<header><div class="wrap">
+<a class="brand" href="#home"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke="#0b7a75" stroke-width="2"><ellipse cx="16" cy="16" rx="14" ry="6"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="6" transform="rotate(120 16 16)"/></g><circle cx="16" cy="16" r="3.5" fill="#12c4de"/></svg><span id="brand"></span></a>
+<nav id="nav" aria-label="Main"></nav>
+</div></header>
+<main class="wrap" id="main"></main>
+<footer><div class="wrap">
+<div class="fgrid">
+<div><div class="fbrand" id="foot"></div><p style="margin-top:8px;color:#c9dde0" id="foottag"></p><div class="contact-links"><p>Contact us: <a href="mailto:nuon.sclub@gmail.com">nuon.sclub@gmail.com</a></p><p>Instagram: <a href="https://www.instagram.com/nuon_sc/" target="_blank" rel="noopener noreferrer">@nuon_sc</a></p></div></div>
+<div><h4>Quick navigation</h4><ul><li><a href="#home">Welcome</a></li><li><a href="#about">About us</a></li><li><a href="#faq">FAQ and help</a></li></ul></div>
+<div><h4>Apply</h4><ul><li><a href="#member">Member application</a></li></ul></div>
+<div><h4>More</h4><ul><li><a href="#privacy">Privacy statement</a></li></ul></div>
+</div>
+<div class="fcopy"><span>For high school students curious about science.</span><span>Questions? Use the <a href="#faq">help form</a>.</span></div>
+</div></footer>
+
+<script>
+/* ===== EDIT YOUR CLUB DETAILS HERE ===== */
+const CLUB={name:"NUØN science club",tagline:"Big questions. Curious minds. Science for everyone.",
+description:"From cellular biology to the farthest reaches of space, NUØN Science Club creates a welcoming place to ask questions, share ideas, and explore science through hands-on learning and collaboration.",
+about:["NUØN Science Club is a student-led community dedicated to exploring science beyond the classroom. Through experiments, discussions, collaborative projects, and thoughtful questions, members develop knowledge and confidence while learning from one another.","Our interests span biology, chemistry, physics, astronomy, engineering, and technology. No prior experience is required; members only need curiosity, a willingness to participate, and an openness to learning." ]};
+
+const SUBJECTS=["Biology","Chemistry","Physics","Astronomy and space science","Robotics and engineering","Medical care","Environmental science","Neuroscience","Other"];
+const COUNTRIES=[
+ "Afghanistan","Albania","Algeria","Andorra","Angola","Antigua and Barbuda","Argentina","Armenia","Australia","Austria","Azerbaijan",
+ "Bahamas","Bahrain","Bangladesh","Barbados","Belarus","Belgium","Belize","Benin","Bhutan","Bolivia","Bosnia and Herzegovina","Botswana","Brazil","Brunei","Bulgaria","Burkina Faso","Burundi",
+ "Cabo Verde","Cambodia","Cameroon","Canada","Central African Republic","Chad","Chile","China","Colombia","Comoros","Congo (Republic of the)","Costa Rica","Côte d'Ivoire","Croatia","Cuba","Cyprus","Czechia",
+ "Democratic Republic of the Congo","Denmark","Djibouti","Dominica","Dominican Republic",
+ "Ecuador","Egypt","El Salvador","Equatorial Guinea","Eritrea","Estonia","Eswatini","Ethiopia",
+ "Fiji","Finland","France",
+ "Gabon","Gambia","Georgia","Germany","Ghana","Greece","Grenada","Guatemala","Guinea","Guinea-Bissau","Guyana",
+ "Haiti","Honduras","Hungary",
+ "Iceland","India","Indonesia","Iran","Iraq","Ireland","Israel","Italy",
+ "Jamaica","Japan","Jordan",
+ "Kazakhstan","Kenya","Kiribati","Kuwait","Kyrgyzstan",
+ "Laos","Latvia","Lebanon","Lesotho","Liberia","Libya","Liechtenstein","Lithuania","Luxembourg",
+ "Madagascar","Malawi","Malaysia","Maldives","Mali","Malta","Marshall Islands","Mauritania","Mauritius","Mexico","Micronesia","Moldova","Monaco","Mongolia","Montenegro","Morocco","Mozambique","Myanmar",
+ "Namibia","Nauru","Nepal","Netherlands","New Zealand","Nicaragua","Niger","Nigeria","North Korea","North Macedonia","Norway",
+ "Oman",
+ "Pakistan","Palau","Palestine","Panama","Papua New Guinea","Paraguay","Peru","Philippines","Poland","Portugal",
+ "Qatar",
+ "Romania","Russia","Rwanda",
+ "Saint Kitts and Nevis","Saint Lucia","Saint Vincent and the Grenadines","Samoa","San Marino","Sao Tome and Principe","Saudi Arabia","Senegal","Serbia","Seychelles","Sierra Leone","Singapore","Slovakia","Slovenia","Solomon Islands","Somalia","South Africa","South Korea","South Sudan","Spain","Sri Lanka","Sudan","Suriname","Sweden","Switzerland","Syria",
+ "Tajikistan","Tanzania","Thailand","Timor-Leste","Togo","Tonga","Trinidad and Tobago","Tunisia","Türkiye","Turkmenistan","Tuvalu",
+ "Uganda","Ukraine","United Arab Emirates","United Kingdom","United States","Uruguay","Uzbekistan",
+ "Vanuatu","Vatican City","Venezuela","Vietnam",
+ "Yemen",
+ "Zambia","Zimbabwe"
+];
+const YN=["Yes","No"];
+const CALLING_CODES=[
+ ["Afghanistan","+93"],["Albania","+355"],["Algeria","+213"],["Argentina","+54"],["Australia","+61"],["Austria","+43"],["Azerbaijan","+994"],["Bahrain","+973"],["Bangladesh","+880"],["Belgium","+32"],["Brazil","+55"],["Bulgaria","+359"],["Canada","+1"],["China","+86"],["Colombia","+57"],["Costa Rica","+506"],["Croatia","+385"],["Cyprus","+357"],["Czechia","+420"],["Denmark","+45"],["Egypt","+20"],["Estonia","+372"],["Finland","+358"],["France","+33"],["Germany","+49"],["Ghana","+233"],["Greece","+30"],["Hong Kong","+852"],["Hungary","+36"],["Iceland","+354"],["India","+91"],["Indonesia","+62"],["Iran","+98"],["Iraq","+964"],["Ireland","+353"],["Israel","+972"],["Italy","+39"],["Japan","+81"],["Jordan","+962"],["Kazakhstan","+7"],["Kenya","+254"],["Kuwait","+965"],["Lebanon","+961"],["Malaysia","+60"],["Mexico","+52"],["Morocco","+212"],["Netherlands","+31"],["New Zealand","+64"],["Nigeria","+234"],["Norway","+47"],["Oman","+968"],["Pakistan","+92"],["Palestine","+970"],["Philippines","+63"],["Poland","+48"],["Portugal","+351"],["Qatar","+974"],["Romania","+40"],["Russia","+7"],["Saudi Arabia","+966"],["Singapore","+65"],["South Africa","+27"],["South Korea","+82"],["Spain","+34"],["Sri Lanka","+94"],["Sweden","+46"],["Switzerland","+41"],["Syria","+963"],["Taiwan","+886"],["Thailand","+66"],["Türkiye","+90"],["Ukraine","+380"],["United Arab Emirates","+971"],["United Kingdom","+44"],["United States","+1"],["Vietnam","+84"],["Yemen","+967"],["Zimbabwe","+263"]
+];
+const FORMS={
+member:{title:"Member application",pages:[
+ {tab:"About you",sections:[["A little about you",[["full_name","Full name"],["nickname","What should we call you?","text",0,true],["grade","Grade level","select",["9","10","11","12","Other"]],["school","School name"],["email","Email address","email"],["location","Country","select",COUNTRIES]]]]},
+ {tab:"Your interests",sections:[
+  ["What are you curious about?",[
+   ["subjects","Which areas would you like to explore?","checks",SUBJECTS],
+   ["subject_other","Anything else you’re interested in?","text",0,true],
+   ["topic","Is there a question or topic you’d love to explore with the club?","area",0,true],
+   ["activities","What sounds fun to you? (Choose any)","checks",["Research","Experiments","Building things","Science writing","Sharing science with others"],true]
+  ]],
+  ["Optional: experience and skills",[
+   ["fair","Have you taken part in a science fair, project or competition?","area",0,true],
+   ["experiment","Have you tried an experiment or science project outside class?","area",0,true],
+   ["skills","Any skills or experience you’d like to share?","area",0,true]
+  ]]
+ ]},
+ {tab:"Motivation & time",sections:[["Why you’d like to join",[["why","What makes you interested in joining?","area"]]],["Time and participation",[["hours","How much time can you realistically give the club each week?","radio",["Under 1 hour","1–2 hours","3–4 hours","5 or more hours"]],["meetings","Can you usually make regular meetings?","radio",YN],["tasks","Are you comfortable taking on small tasks and meeting deadlines?","radio",YN]]]]}]},
+coordinator:{title:"Coordinator application",pages:[
+ {tab:"Your details",sections:[["Your details",[["full_name","Full name"],["age","Age","number"],["grade","Grade level","select",["9","10","11","12","Other"]],["school","School"],["email","Email address","email"],["contact","Preferred contact method","radio",["Email","Phone call","Text message","Telegram"]],["contact_detail","Contact detail","text"],["position","Which coordinator position are you applying for?","select",["Head coordinator","Assistant coordinator","Secretary","Events coordinator","Research and projects coordinator","Media and communications coordinator","Treasurer","Other"]]]]]},
+ {tab:"Leadership and commitment",sections:[
+  ["Leadership experience",[["led","Have you ever held a leadership position before? If yes, describe it.","area"],["organized","Have you ever organized a school event, club or project? If yes, describe it.","area"]]],
+  ["Vision and motivation",[["why","Why do you want to become a coordinator?","area"],["vision","What is your vision for NUØN science club?","area"],["goals","How would you help the club achieve its goals?","area"]]],
+  ["Position",[["skills","What skills make you suitable for your chosen position?","area"]]],
+  ["Commitment and responsibility",[["hours","How many hours per week can you dedicate to the club?","number"],["meetings","Are you willing to attend coordinator meetings?","radio",YN],["manage","Are you willing to manage projects and deadlines?","radio",YN],["term","Can you commit to the position for an agreed term?","radio",YN]]]]}]}};
+
+const STATUSES=["Received","Under review","Interview","Accepted","Not accepted"];
+let db=null,uid=null,admin=false,ready=false,last=null,revealObserver=null,supabaseAuth=null;
+const SUPABASE_URL="https://muedecrgdmmeyeyfxytm.supabase.co";
+const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im11ZWRlY3JnZG1tZXlleWZ4eXRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTQzOTQsImV4cCI6MjExMzI3MDM5NH0.1XNETLvAOL3PJqy1LNXZo1nw5Jlg6QC1FEnIU0YJOv0";
+function makeSupabaseAdapter(client){
+ return {
+  doc(path){
+   const [kind,id]=path.split("/");
+   return {
+    async get(){
+     if(kind==="questions"){
+      const{data,error}=await client.from("questions").select("id,question,reply,created_at").eq("user_id",id).order("created_at",{ascending:false});
+      if(error)throw error;
+      return{exists:(data||[]).length>0,data:()=>({items:(data||[]).map(q=>({id:q.id,q:q.question,reply:q.reply}))})};
+     }
+     if(kind==="replies"){
+      const{data,error}=await client.from("questions").select("id,reply").eq("user_id",id);
+      if(error)throw error;
+      const replyMap={};
+      (data||[]).forEach(q=>{if(q.reply)replyMap[q.id]=q.reply});
+      return{exists:(data||[]).length>0,data:()=>replyMap};
+     }
+     if(kind.startsWith("status_")){
+      const form=kind.slice(7);
+      const{data,error}=await client.from("applications").select("status,created_at").eq("form_type",form).eq("user_id",id).maybeSingle();
+      if(error)throw error;
+      return{exists:!!data,data:()=>data||{}};
+     }
+     const{data,error}=await client.from("applications").select("answers,created_at,status").eq("form_type",kind).eq("user_id",id).maybeSingle();
+     if(error)throw error;
+     return {exists:!!data,data:()=>data?{answers:data.answers,at:data.created_at,status:data.status}:{}};
+    },
+    async set(payload){
+     if(kind==="questions"){
+      const items=payload.items||[];
+      const existing=await client.from("questions").select("id,question").eq("user_id",id);
+      if(existing.error)throw existing.error;
+      for(const item of items){
+       if(!(existing.data||[]).some(q=>q.question===item.q)){
+        const{error}=await client.from("questions").insert({user_id:id,question:item.q});
+        if(error)throw error;
+       }
+      }
+      return;
+     }
+     if(kind==="replies"){
+      for(const [questionId,reply] of Object.entries(payload||{})){
+       const{error}=await client.from("questions").update({reply:String(reply||"")}).eq("id",questionId);
+       if(error)throw error;
+      }
+      return;
+     }
+     if(kind.startsWith("status_")){
+      const form=kind.slice(7);
+      const{error}=await client.from("applications").update({status:payload.status,updated_at:new Date().toISOString()}).eq("form_type",form).eq("user_id",id);
+      if(error)throw error;
+      const{data:application}=await client.from("applications").select("answers").eq("form_type",form).eq("user_id",id).maybeSingle();
+      const answers=application?.answers||{};
+      const to=String(answers.email||answers.contact_detail||"").trim();
+      if(to.includes("@")&&payload.status!=="Received"){
+       const{data:{session}}=await client.auth.getSession();
+       if(session?.access_token){
+        await fetch(SUPABASE_URL+"/functions/v1/status-email",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify({to,name:answers.full_name||"Applicant",status:payload.status})}).catch(()=>{});
+       }
+      }
+      return;
+     }
+     const{data:existing,error:existingError}=await client.from("applications").select("id").eq("form_type",kind).eq("user_id",id).maybeSingle();
+     if(existingError)throw existingError;
+     if(existing){
+      const{error}=await client.from("applications").update({answers:payload.answers||payload,updated_at:new Date().toISOString()}).eq("id",existing.id);
+      if(error)throw error;
+     }else{
+      const{error}=await client.from("applications").insert({user_id:id,form_type:kind,answers:payload.answers||payload,created_at:payload.at||new Date().toISOString(),updated_at:new Date().toISOString()});
+      if(error)throw error;
+     }
+    }
+   };
+  },
+  collection(name){
+   return{async get(){
+    if(name==="questions"){
+     const{data,error}=await client.from("questions").select("id,user_id,question,reply,created_at").order("created_at",{ascending:false});
+     if(error)throw error;
+     return{docs:(data||[]).map(q=>({id:q.id,data:()=>({items:[{id:q.id,q:q.question,reply:q.reply}]})}))};
+    }
+    if(name==="replies"){
+     const{data,error}=await client.from("questions").select("id,reply");
+     if(error)throw error;
+     return{docs:(data||[]).map(q=>({id:q.id,data:()=>({[q.id]:q.reply||""})}))};
+    }
+    const{data,error}=await client.from("applications").select("id,user_id,answers,status,created_at").eq("form_type",name).order("created_at",{ascending:false});
+    if(error)throw error;
+    return{docs:(data||[]).map(a=>({id:a.user_id,data:()=>({answers:a.answers,at:a.created_at,status:a.status})}))};
+   }};
+  }
+ };
+}
+const drafts={member:{},coordinator:{}},step={member:0,coordinator:0};
+try{Object.assign(drafts,JSON.parse(localStorage.getItem("drafts"))||{})}catch(e){}
+const keep=()=>{try{localStorage.setItem("drafts",JSON.stringify(drafts))}catch(e){}};
+
+const $=id=>document.getElementById(id),main=$("main");
+function el(tag,props,...kids){const n=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k.startsWith("on"))n[k]=v;else if(k in n&&k!=="list")n[k]=v;else n.setAttribute(k,v)}n.append(...kids.filter(x=>x!=null&&x!==false));return n}
+const card=(...k)=>el("section",{className:"card"},...k);
+const fields=f=>FORMS[f].pages.flatMap(p=>p.sections.flatMap(s=>s[1]));
+const answersText=(f,a)=>FORMS[f].title+"\n\n"+fields(f).map(([k,l])=>l+"\n"+([].concat(a[k]||"—").join(", "))).join("\n\n");
+const answerList=(f,a)=>el("dl",{},...fields(f).flatMap(([k,l])=>[el("dt",{textContent:l}),el("dd",{textContent:[].concat(a[k]||"—").join(", ")})]));
+const clubEmail="nuon.sclub@gmail.com";
+const formspreeEndpoint="https://formspree.io/f/mrpkaddz";
+const mailLink=(to,subject,body)=>"mailto:"+encodeURI(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
+const openEmail=(to,subject,body)=>{const link=document.createElement("a");link.href=mailLink(to,subject,body);link.click()};
+const sendToFormspree=async(payload)=>{const response=await fetch(formspreeEndpoint,{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});if(!response.ok)throw new Error("Formspree submission failed");return true};
+function copyBtn(text){const b=el("button",{type:"button",className:"alt",textContent:"Copy my answers"});const box=el("textarea",{hidden:true,readOnly:true,value:text});
+ b.onclick=()=>{const fail=()=>{box.hidden=false;box.select();b.textContent="Select and copy the text below"};try{navigator.clipboard.writeText(text).then(()=>b.textContent="Copied",fail)}catch(e){fail()}};return el("div",{},b,box)}
+
+function home(){
+ const svg='<svg viewBox="0 0 220 220" aria-hidden="true"><g stroke="#0b7a75" stroke-width="4"><path d="M110 110L50 60M110 110L180 70M110 110L80 185M110 110L170 165M50 60L30 120"/></g><circle cx="110" cy="110" r="30" fill="#0b7a75"/><g fill="#12c4de"><circle cx="50" cy="60" r="20"/><circle cx="180" cy="70" r="16"/><circle cx="80" cy="185" r="18"/></g><g fill="#fff" stroke="#0b7a75" stroke-width="4"><circle cx="170" cy="165" r="14"/><circle cx="30" cy="120" r="11"/></g></svg>';
+ const h=(html)=>{const d=document.createElement("div");d.innerHTML=html;return d};
+ const hero=h('<section class="hero2"><div><span class="free"><i></i>Come explore with us</span><h1></h1><p class="lead"></p><div class="cta"><a class="btn" href="#join">Find your place</a></div><div class="trust"><span><b>All levels</b>of experience welcome</span><span><b>Free</b>to join</span></div></div><div class="art">'+svg+'<span class="sticker s1" aria-hidden="true">🔭</span><span class="sticker s2" aria-hidden="true">🪐</span><span class="sticker s3" aria-hidden="true">🔬</span><span class="sticker s4" aria-hidden="true">🤖</span><span class="sticker s5" aria-hidden="true">🦠</span><span class="sticker s6" aria-hidden="true">⚗️</span></div></section>').firstChild;
+ hero.querySelector("h1").textContent=CLUB.tagline;hero.querySelector(".lead").textContent=CLUB.description;
+ const steps=h('<section><div class="sec-h"><span class="eyebrow">Your path in</span><h2>Apply in three steps</h2><p>Pick the application that fits you, answer a few questions, then check back for an update.</p></div><ol class="path"><li><span class="n">1</span><h3>Choose an application</h3><p>Join as a member, or apply to help lead the club as a coordinator.</p></li><li><span class="n">2</span><h3>Answer the questions</h3><p>Your answers are saved on your device while you work, so you can come back to finish.</p></li><li><span class="n">3</span><h3>Check your status</h3><p>Open My status to see whether your application is received, under review or decided.</p></li></ol></section>').firstChild;
+ const feats=[
+  ["Research","Pick a question and follow it through with other members.",'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="20" cy="20" r="10" fill="#e2f3ed" stroke="#263966" stroke-width="3"/><path d="M27 27l10 10" stroke="#263966" stroke-width="5" stroke-linecap="round"/><path d="M16 20c2-5 7-7 11-4" fill="none" stroke="#607449" stroke-width="2" stroke-linecap="round"/></svg>'],
+  ["Experimentation","Run hands-on experiments you design and test together.",'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 7h12M21 7v12L10 36c-2 4 1 7 5 7h18c4 0 7-3 5-7L27 19V7" fill="#e2f3ed" stroke="#263966" stroke-width="3" stroke-linejoin="round"/><path d="M15 34h18l3 6H12z" fill="#68c9c1" stroke="#263966" stroke-width="2"/><circle cx="20" cy="30" r="2" fill="#ffb21c"/><circle cx="27" cy="25" r="2" fill="#f47738"/></svg>'],
+  ["Scientific writing","Learn to write up results clearly and honestly.",'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M10 8h28v32H10z" fill="#fff" stroke="#263966" stroke-width="3" stroke-linejoin="round"/><path d="M16 17h16M16 23h16M16 29h10" stroke="#607449" stroke-width="3" stroke-linecap="round"/><path d="M35 35l7-7 3 3-7 7-5 2z" fill="#ffb21c" stroke="#263966" stroke-width="2" stroke-linejoin="round"/></svg>'],
+  ["Science communication","Explain what you found to people who are new to it.",'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 21h8l15-8v22l-15-8H8z" fill="#68c9c1" stroke="#263966" stroke-width="3" stroke-linejoin="round"/><path d="M16 27v9h6l-2-7M35 18c3 3 3 9 0 12M39 14c6 6 6 14 0 20" fill="none" stroke="#263966" stroke-width="3" stroke-linecap="round"/></svg>'],
+  ["Competitions","Enter science fairs and research competitions as a team.",'<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M14 9h20v8c0 8-4 13-10 13S14 25 14 17z" fill="#ffb21c" stroke="#263966" stroke-width="3"/><path d="M14 13H7v3c0 7 5 10 10 10M34 13h7v3c0 7-5 10-10 10M24 30v7M17 41h14" fill="none" stroke="#263966" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 14l2 4 5 1-4 3 1 5-4-2-4 2 1-5-4-3 5-1z" fill="#fff44f" stroke="#263966" stroke-width="1.5"/></svg>'],
+  ["Teamwork","Share tasks, meet deadlines and learn from each other.",'<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="17" cy="18" r="7" fill="#68c9c1" stroke="#263966" stroke-width="3"/><circle cx="33" cy="18" r="7" fill="#ffb21c" stroke="#263966" stroke-width="3"/><path d="M6 40c0-8 4-13 11-13s11 5 11 13M20 40c0-8 5-13 12-13s10 5 10 13" fill="#f47738" stroke="#263966" stroke-width="3" stroke-linecap="round"/><path d="M13 18h8M29 18h8" stroke="#263966" stroke-width="2" stroke-linecap="round"/></svg>']
+ ];
+ const why=h('<section><div class="sec-h"><span class="eyebrow">Why join us?</span><h2>Science beyond the classroom</h2><p>Members explore real questions in biology, chemistry, physics, space, robotics and more.</p></div><div class="why"></div></section>').firstChild;
+ feats.forEach(([t,d,sticker])=>{const a=h('<article><div class="feature-sticker">'+sticker+'</div><h3></h3><p></p></article>').firstChild;a.querySelector("h3").textContent=t;a.querySelector("p").textContent=d;why.querySelector(".why").append(a)});
+ const band=h('<section class="band"><span class="eyebrow">Still unsure where to start?</span><h2>We are here to help.</h2><p>Read the answers to common questions, or send us yours. A coordinator will reply.</p><div class="cta"><a class="btn cy" href="#faq">Ask a question</a><a class="btn alt" style="color:#fff;border-color:#fff" href="#about">About the club</a></div></section>').firstChild;
+ const poster=el("section",{className:"welcome-poster"},el("img",{src:"science-club-poster.jpg",alt:"NUØN science club poster reading 'Big questions. Better together' with science illustrations and an invitation to join."}));
+ const faqs=[["Who can join?","High school students who are curious about science."],["Do I need experience?","Not at all. Prior experience isn’t required and won’t affect your application. If you have tried a project or built a skill you’re proud of, you can tell us about it—but it’s completely optional."],["How much time should I be able to give?","Your availability matters because it helps us plan projects and share tasks fairly. Choose the amount of time you can realistically commit each week."],["How do I know if I was accepted?","Open My status to check for updates."]];
+ const faq=h('<section><div class="sec-h"><span class="eyebrow">What’s on your mind?</span><h2>Frequently asked questions</h2></div><div class="faq-list"></div></section>').firstChild;
+ faqs.forEach(([q,a])=>faq.lastChild.append(el("details",{},el("summary",{textContent:q}),el("p",{textContent:a}))));
+ return[hero,steps,why,band,poster,faq]}
+
+const about=()=>{
+ const intro=card(el("h2",{textContent:"About us"}),...CLUB.about.map(t=>el("p",{textContent:t})));
+ intro.classList.add("about-intro");
+ const explore=card(el("h3",{textContent:"Areas We Explore"}),el("div",{className:"opts"},...SUBJECTS.slice(0,-1).map(s=>el("span",{className:"pill",textContent:s}))));
+ explore.classList.add("about-explore");
+ return[intro,explore];
+};
+
+function join(){
+ const memberPortrait='<svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="68" r="43" fill="#f7b6a3" stroke="#263966" stroke-width="5"/><path d="M47 175v-24c0-25 19-42 43-42s43 17 43 42v24" fill="#68c9c1" stroke="#263966" stroke-width="5" stroke-linejoin="round"/><path d="M90 109v66" stroke="#263966" stroke-width="5"/><circle cx="90" cy="68" r="43" fill="#f7b6a3" stroke="#263966" stroke-width="5"/></svg>';
+ const coordinatorPortrait='<svg viewBox="0 0 180 180" aria-hidden="true"><circle cx="90" cy="68" r="43" fill="#f7b6a3" stroke="#263966" stroke-width="5"/><path d="M46 175v-24c0-25 20-42 44-42s44 17 44 42v24" fill="#fffdf7" stroke="#263966" stroke-width="5" stroke-linejoin="round"/><path d="M90 109l-20 24 20 42 20-42z" fill="#263966" opacity=".12"/><path d="M90 109v66M70 133h40" stroke="#263966" stroke-width="5" stroke-linecap="round"/><rect x="62" y="137" width="24" height="20" rx="5" fill="#68c9c1" stroke="#263966" stroke-width="3"/><circle cx="74" cy="147" r="4" fill="#263966"/><circle cx="90" cy="68" r="43" fill="#f7b6a3" stroke="#263966" stroke-width="5"/></svg>';
+ const choices=el("div",{className:"progs"},
+  el("a",{className:"prog join-choice member-choice",href:"#member"},
+   el("div",{className:"pic","aria-hidden":"true",innerHTML:memberPortrait}),
+   el("span",{className:"tag",textContent:"Take part and explore"}),
+   el("h3",{textContent:"As a Member"}),
+   el("p",{textContent:"Join activities, follow your curiosity and work on science projects with other members."}),
+   el("span",{className:"go",textContent:"Continue as a member →"})),
+  el("a",{className:"prog dark join-choice coordinator-choice",href:"#coordinator"},
+   el("div",{className:"pic","aria-hidden":"true",innerHTML:coordinatorPortrait}),
+   el("span",{className:"tag",textContent:"Help guide the club"}),
+   el("h3",{textContent:"As a Coordinator"}),
+   el("p",{textContent:"Help organize activities, support projects and make the club a welcoming place to learn."}),
+   el("span",{className:"go",textContent:"Continue as a coordinator →"})));
+ const statusLink=el("a",{className:"btn alt",href:"#status",textContent:"Check my application status"});
+ return[el("span",{className:"eyebrow",textContent:"Choose your path"}),el("h2",{textContent:"How would you like to join?"}),el("p",{textContent:"Choose the role that feels right for you. Each has its own application."}),choices,el("div",{className:"cta",style:"justify-content:center;margin-top:24px"},statusLink)]
+}
+
+function form(f){
+ const F=FORMS[f],i=step[f],pg=F.pages[i],a=drafts[f],end=i===F.pages.length-1,err=el("p",{className:"err",role:"alert"});
+ if(!uid||!supabaseAuth){
+  const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
+  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create a password"});
+  const msg=el("p",{role:"status"});
+  email.oninput=()=>{a.email=email.value;keep()};
+  const verify=el("button",{type:"button",textContent:"Verify email"});
+  const signIn=el("button",{type:"button",className:"alt",textContent:"Sign in"});
+  verify.onclick=async()=>{
+   if(!email.value.trim()||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}
+   verify.disabled=true;
+   const{error}=await supabaseAuth.auth.signUp({
+    email:email.value.trim(),
+    password:password.value,
+    options:{data:{application_role:f},emailRedirectTo:location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f}
+   });
+   msg.textContent=error?"Verification could not be started: "+error.message:"Check "+email.value.trim()+" for a verification link.";
+   verify.disabled=false;
+  };
+  signIn.onclick=async()=>{
+   if(!email.value.trim()||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}
+   signIn.disabled=true;
+   const{data,error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+   if(error){msg.textContent="Sign-in failed: "+error.message;signIn.disabled=false;return}
+   const role=data.user?.user_metadata?.application_role;
+   if(role&&role!==f){msg.textContent="This account was created for the "+(role==="coordinator"?"coordinator":"member")+" application.";signIn.disabled=false;await supabaseAuth.auth.signOut();return}
+   a.email=email.value.trim();keep();render(true);
+  };
+  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"You need a verified email to submit the "+F.title.toLowerCase()+"."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},verify,signIn),msg);
+  return[el("h2",{textContent:F.title}),gate];
+ }
+ const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
+  if(f==="coordinator"&&k==="contact_detail"){
+   if(!a.contact)return el("span",{hidden:true});
+    if(a.contact==="Phone call"||a.contact==="Text message"){
+     const match=CALLING_CODES.find(([country])=>country===a.location);
+     const code=a.contact_country_code||(match?match[1]:"+1");
+     const stored=String(a[k]||"");
+     const local=stored.startsWith(code)?stored.slice(code.length).replace(/\D/g,""):stored.replace(/\D/g,"");
+     const codeSelect=el("select",{id:id+"_code",required:true,"aria-label":"Country calling code"},
+      ...CALLING_CODES.map(([country,prefix])=>el("option",{value:prefix,selected:prefix===code,textContent:country+" "+prefix})));
+     const number=el("input",{type:"tel",inputMode:"numeric",pattern:"[0-9 ()-]+",maxLength:20,id,required:true,value:local,placeholder:"Phone number"});
+     codeSelect.onchange=()=>{a.contact_country_code=codeSelect.value;const digits=number.value.replace(/\D/g,"");a[k]=digits?codeSelect.value+digits:"";keep()};
+     number.oninput=()=>{number.value=number.value.replace(/[^\d ()-]/g,"");a.contact_country_code=codeSelect.value;const digits=number.value.replace(/\D/g,"");a[k]=digits?codeSelect.value+digits:"";keep()};
+     return el("div",{className:"f"},el("label",{htmlFor:id,textContent:"Phone number (with country code)"}),el("div",{style:"display:grid;grid-template-columns:minmax(150px,.8fr) 1.2fr;gap:8px"},codeSelect,number));
+    }
+    const isEmail=a.contact==="Email";
+    const isTelegram=a.contact==="Telegram";
+    const title=isEmail?"Email address":isTelegram?"Telegram username":"Contact detail";
+    const placeholder=isEmail?"name@example.com":isTelegram?"@username or Telegram username":"Enter your account";
+    const c=el("input",{type:isEmail?"email":"text",maxLength:200,id,required:true,value:a[k]||(isEmail?a.email||"":""),placeholder});
+    c.oninput=()=>{a[k]=c.value;keep()};
+    return el("div",{className:"f"},el("label",{htmlFor:id,textContent:title}),c);
+  }
+  if(type==="radio"||type==="checks"){const multi=type==="checks";
+   return el("fieldset",{id},el("legend",{textContent:l}),el("div",{className:"opts"},...opts.map((o,j)=>el("label",{},el("input",{type:multi?"checkbox":"radio",name:id,id:id+j,value:o,required:req&&!multi,checked:multi?(a[k]||[]).includes(o):a[k]===o,onchange:e=>{if(multi){const s=new Set(a[k]||[]);e.target.checked?s.add(o):s.delete(o);a[k]=[...s]}   else a[k]=o;if(f==="coordinator"&&k==="contact"){a.contact_detail=o==="Email"?a.email||"":""}keep();if(f==="coordinator"&&k==="contact")render(false)}}),o))))}
+  let c;if(type==="area")c=el("textarea",{maxLength:1500});else if(type==="select")c=el("select",{},el("option",{value:"",textContent:"Choose one"}),...opts.map(o=>el("option",{value:o,textContent:o})));else c=el("input",{type,maxLength:200});
+  if(type==="number"){c.min=k==="age"?10:0;c.max=k==="age"?25:40}
+  Object.assign(c,{id,required:req,value:a[k]||""});c.oninput=()=>{a[k]=c.value;keep()};
+  return el("div",{className:"f"},el("label",{htmlFor:id,textContent:l+(optional?" (optional)":"")}),c)};
+ const send=el("button",{type:"submit",textContent:end?"Submit application":"Next page"});
+ const fm=el("form",{noValidate:false},...pg.sections.flatMap(([t,fs])=>[el("h3",{textContent:t}),...fs.map(field)]),
+  end&&el("p",{className:"note"},"By submitting you agree to the ",el("a",{href:"#privacy",textContent:"privacy statement"}),"."),err,
+  el("div",{className:"row"},i?el("button",{type:"button",className:"alt",textContent:"Back",onclick:()=>{step[f]--;render(true)}}):el("span"),send));
+ fm.onsubmit=async e=>{e.preventDefault();err.textContent="";
+  const missing=pg.sections.flatMap(s=>s[1]).find(([k,,t,,opt])=>{
+   if(f==="coordinator"&&k==="contact_detail")return a.contact&&!String(a[k]||(a.contact==="Email"?a.email||"":"" )).trim();
+   return !opt&&!String(a[k]||"").trim();
+  });
+  if(missing){err.textContent="Please answer: "+missing[1];return}
+  if(!uid||!supabaseAuth){err.textContent="Please sign in or create a verified account on the Application status page before submitting.";location.hash="status";return}
+  const userResult=await supabaseAuth.auth.getUser();
+  const sessionUser=userResult.data.user;
+  const sessionEmail=sessionUser?.email?.toLowerCase();
+  if(sessionEmail&&String(a.email||"").trim().toLowerCase()!==sessionEmail){err.textContent="Use the same verified email address you signed in with.";return}
+  const verifiedRole=sessionUser?.user_metadata?.application_role;
+  if(verifiedRole&&verifiedRole!==f){err.textContent="This verified account was created for the "+(verifiedRole==="coordinator"?"coordinator":"member")+" application. Use a separate account for this application.";return}
+  if(!end){step[f]++;render(true);return}
+  const bad=F.pages.findIndex(p=>p.sections.some(s=>s[1].some(([k,,,,opt])=>{
+   if(f==="coordinator"&&k==="contact_detail")return a.contact&&!String(a[k]||(a.contact==="Email"?a.email||"":"" )).trim();
+   return !opt&&!String(a[k]||"").trim();
+  })));
+  if(bad>=0){step[f]=bad;render(true);return}
+  send.disabled=true;send.textContent="Submitting…";
+  const answers={...a};let saved=false;
+  let emailSent=false;
+  try{await sendToFormspree({form_type:FORMS[f].title,name:answers.full_name||"",email:answers.email||answers.contact_detail||"",subject:FORMS[f].title+" - "+(answers.full_name||"Applicant"),message:answersText(f,answers),answers});emailSent=true}catch(x){}
+  if(db&&uid){try{await db.doc(f+"/"+uid).set({answers,at:new Date().toISOString()});saved=true}catch(x){}}
+  saved=saved||emailSent;
+  last={f,answers,saved,email:!emailSent};if(saved){drafts[f]={};step[f]=0;keep()}location.hash="done"};
+ const applicationCard=card(fm);applicationCard.classList.add("application-card");
+ return[el("h2",{textContent:F.title}),f==="member"?el("p",{className:"important",textContent:"No prior experience is needed, and it won’t affect your application. Sharing skills or projects is optional. Your honest estimate of the time you can give each week is important so we can plan well."}):null,el("ol",{className:"steps"},...F.pages.map((p,j)=>el("li",{className:j===i?"on":j<i?"past":"",textContent:"Page "+(j+1)+": "+p.tab}))),applicationCard].filter(x=>x!==null&&x!==false)}
+
+function done(){
+ if(!last)return[card(el("h2",{textContent:"No application sent yet"}),el("a",{href:"#home",textContent:"Go to the welcome page"}))];
+ const{f,answers,saved,email}=last;
+ const actionLink=saved?el("a",{href:"#status",textContent:"See my application status"}):el("a",{href:"#"+f,textContent:"Back to the form"});
+ return[card(el("span",{className:"pill",textContent:saved?"Application confirmed":email?"Submission could not be sent":"Not submitted yet"}),el("h2",{textContent:saved?"Thank you, "+(answers.full_name||"Applicant"):email?"Please try again":"Your answers could not be sent",style:"margin-top:10px"}),
+  el("p",{textContent:saved?"Your "+FORMS[f].title.toLowerCase()+" has been submitted successfully.":email?"The submission could not be delivered automatically. Copy your answers and email them to nuon.sclub@gmail.com.":"This view could not submit the application. Copy your answers and email them to nuon.sclub@gmail.com."}),
+  copyBtn(answersText(f,answers)),el("p",{},el("a",{href:mailLink(clubEmail,FORMS[f].title+" - "+(answers.full_name||"Applicant"),answersText(f,answers)),textContent:"Open email again"})," ",actionLink)),
+  card(el("h3",{textContent:"Your answers"}),answerList(f,answers))]}
+
+function status(){
+ const box=card(el("p",{textContent:ready?"Checking…":"Loading…"}));
+ if(ready&&(!db||!uid)){
+  const email=el("input",{type:"email",required:true,placeholder:"Email address"});
+  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Password"});
+  const msg=el("p",{role:"status"});
+  const signIn=el("button",{textContent:"Sign in"});
+  const signUp=el("button",{type:"button",className:"alt",textContent:"Create account"});
+  signIn.onclick=async()=>{if(!email.value||password.value.length<8)return;signIn.disabled=true;const{error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});msg.textContent=error?"Sign-in failed: "+error.message:"Signed in.";signIn.disabled=false};
+  signUp.onclick=async()=>{if(!email.value||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}signUp.disabled=true;const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";const{error}=await supabaseAuth.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:redirect}});msg.textContent=error?error.message:"Check "+email.value.trim()+" for a verification email.";signUp.disabled=false};
+  box.replaceChildren(el("h3",{textContent:"Sign in or create a verified account"}),el("p",{textContent:"Use the same email you entered on your application."}),el("div",{className:"f"},el("label",{textContent:"Email"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},signIn,signUp),msg);
+ }else if(ready&&uid){
+  const signOut=el("button",{type:"button",className:"alt",textContent:"Sign out",onclick:async()=>{await supabaseAuth.auth.signOut();render(true)}});
+  (async()=>{try{const out=[];for(const f in FORMS){const s=await db.doc(f+"/"+uid).get();if(!s.exists)continue;
+    const r=await db.doc("status_"+f+"/"+uid).get();
+   out.push(el("h3",{textContent:FORMS[f].title}),el("p",{},el("span",{className:"pill",textContent:r.exists?r.data().status:"Received"})," sent "+new Date(s.data().at).toLocaleDateString()))}
+  box.replaceChildren(...(out.length?out:[el("p",{textContent:"You have not sent an application yet."}),el("a",{href:"#home",textContent:"Choose an application"})]),signOut)}catch(x){box.replaceChildren(el("p",{className:"err",textContent:"Your status could not be loaded. Please reload the page."}),signOut)}})();
+  }
+ return[el("h2",{textContent:"Application status"}),box]}
+
+function faq(){
+ const q=(s,t)=>el("details",{},el("summary",{textContent:s}),el("p",{textContent:t}));
+ const input=el("textarea",{id:"question",required:true,maxLength:1000}),msg=el("p",{role:"status"}),btn=el("button",{textContent:"Send question"}),mine=el("div");
+ const show=list=>mine.replaceChildren(...(list.length?[el("h3",{textContent:"Your questions"}),...list.map(x=>el("dl",{},el("dt",{textContent:x.q}),el("dd",{textContent:x.reply||"Waiting for a reply"})))]:[]));
+ const get=async()=>{const s=await db.doc("questions/"+uid).get(),r=await db.doc("replies/"+uid).get(),rep=r.exists?r.data():{};return{raw:s.exists?s.data().items:[],list:(s.exists?s.data().items:[]).map(x=>({...x,reply:rep[x.id]}))}};
+ if(db&&uid)get().then(d=>show(d.list)).catch(()=>{});
+ const fm=el("form",{},el("label",{htmlFor:"question",textContent:"Ask a question or request help"}),input,el("div",{className:"row"},btn),msg);
+ fm.onsubmit=async e=>{e.preventDefault();const question=input.value.trim();if(!question)return;
+  btn.disabled=true;
+  try{await sendToFormspree({form_type:"Question",subject:"NUØN Science Club question",message:question});msg.textContent="Question submitted.";
+   if(db&&uid){try{const d=await get();await db.doc("questions/"+uid).set({items:[...d.raw,{id:"q"+Date.now(),q:question}].slice(-20)});input.value="";show((await get()).list)}catch(x){}}else input.value="";
+  }catch(x){msg.textContent="The question could not be sent automatically. Please email nuon.sclub@gmail.com.";openEmail(clubEmail,"NUØN Science Club question",question)}
+  btn.disabled=false};
+ return[el("h2",{textContent:"Questions and help"}),card(el("div",{className:"faq-list"},q("Who can join?","High school students who are curious about science."),q("Do I need experience?","No. Prior experience is not required and will not affect your application. Any skills or projects you want to share are completely optional."),q("How important is weekly availability?","It matters a lot for planning meetings and sharing project work. Please give us an honest idea of how much time you can contribute."),q("What is the difference between a member and a coordinator?","Members take part in activities and projects. Coordinators also help organize them and support the team."),q("How do I know if I was accepted?","Open the Application status page while signed in to the same account you applied with."),q("Can I change my application?","Yes. Submitting the same form again replaces your earlier answers."))),card(fm,mine)]}
+
+const privacy=()=>[card(el("h2",{textContent:"Privacy Policy"}),el("p",{className:"note",textContent:"Effective: December 19, 2026"}),
+el("p",{textContent:"NUØN science club respects your privacy. This policy explains what information we collect through our website, why we collect it, and the choices available to you."}),
+...[
+["Information We Collect","We collect only general information needed for club applications and communication, such as your name or preferred name, school, grade level, country, email address or selected contact details, availability, interests, and answers to application or help questions. We do not intentionally collect financial information, government identification numbers, passwords, precise location data, or sensitive personal information."],
+["How We Use Information","We use submitted information to review applications, communicate application updates, organize club activities, answer questions, and support safe and fair participation. We do not sell your personal information or use it for advertising."],
+["Access and Sharing","Application information is available only to you and authorized NUØN science club coordinators who manage memberships and communications. We do not share personal information publicly or with other applicants."],
+["Saved Drafts","Unfinished application answers may be saved in this browser’s local storage so you can continue later. These drafts remain on the device unless you submit or clear them. Please avoid using this feature on a shared or public device."],
+["Retention","We keep submitted information only for as long as it is reasonably needed for the application, club participation, communication, or recordkeeping. You may request correction or deletion where applicable."],
+["Your Choices","You may choose not to provide optional information. You may ask a club coordinator to correct or delete your submitted information, subject to limited records that must be kept for legitimate club purposes."],
+["Security","We use reasonable administrative and technical measures to protect submitted information. No internet system is completely secure, so please do not submit sensitive or unnecessary personal information."],
+["Contact Us","For privacy questions or requests, contact NUØN science club at nuon.sclub@gmail.com."]
+].flatMap(([h,t])=>[el("h3",{textContent:h}),el("p",{textContent:t})]),
+Object.values(drafts).some(d=>Object.keys(d).length)&&el("button",{className:"alt",textContent:"Clear my saved drafts",onclick:()=>{drafts.member={};drafts.coordinator={};keep();render()}}))];
+
+function desk(){
+ if(!admin)return home();
+ const box=el("div",{},card(el("p",{textContent:"Loading applications…"})));
+ (async()=>{try{const out=[];
+  for(const f in FORMS){const apps=await db.collection(f).get(),st=await db.collection("status_"+f).get(),map={};st.docs.forEach(d=>map[d.id]=d.data().status);
+   out.push(el("h3",{textContent:FORMS[f].title+" ("+apps.docs.length+")",style:"margin-top:20px"}));
+   apps.docs.forEach(d=>{const a=d.data().answers||{},msg=el("span",{className:"note",role:"status"});
+    const sel=el("select",{id:f+d.id,"aria-label":"Status",value:""},...STATUSES.map(s=>el("option",{value:s,textContent:s})));sel.value=map[d.id]||"Received";
+     sel.onchange=()=>db.doc("status_"+f+"/"+d.id).set({status:sel.value}).then(()=>msg.textContent="Saved",()=>msg.textContent="Not saved");
+     const recipient=a.contact==="Email"?a.contact_detail||a.email||"":a.email||"";
+     const emailBtn=el("button",{type:"button",className:"alt",textContent:"Email applicant",disabled:!recipient,onclick:()=>openEmail(recipient,"NUØN Science Club application update","Hello "+(a.full_name||"")+";\n\nYour application status is: "+sel.value+".\n\nThank you for your interest in NUØN Science Club.")});
+     out.push(card(el("details",{},el("summary",{textContent:String(a.full_name||"Unnamed")}),answerList(f,a)),sel,msg,emailBtn))})}
+  const qs=await db.collection("questions").get(),rs=await db.collection("replies").get(),rm={};rs.docs.forEach(d=>rm[d.id]=d.data());
+  out.push(el("h3",{textContent:"Questions",style:"margin-top:20px"}));
+  qs.docs.forEach(d=>(d.data().items||[]).forEach(x=>{const t=el("textarea",{id:"r"+d.id+x.id,"aria-label":"Reply",value:(rm[d.id]||{})[x.id]||""}),b=el("button",{textContent:"Save reply"});
+   b.onclick=()=>{const all={...rm[d.id],[x.id]:t.value};db.doc("replies/"+d.id).set(all).then(()=>{rm[d.id]=all;b.textContent="Saved"},()=>b.textContent="Not saved, try again")};
+   out.push(card(el("p",{textContent:x.q}),t,b))}));
+  box.replaceChildren(...out)}catch(x){box.replaceChildren(card(el("p",{className:"err",textContent:"Applications could not be loaded. Please reload."})))}})();
+ return[el("h2",{textContent:"Coordinator desk"}),box]}
+
+const PAGES={home,about,join,member:()=>form("member"),coordinator:()=>form("coordinator"),faq,status,privacy,done,desk};
+function render(top){
+ const h=location.hash.slice(1),p=PAGES[h]?h:"home";
+ $("nav").replaceChildren(...[["home","Welcome"],["about","About us"],["join","Join"],admin&&["desk","Desk"]].filter(Boolean).map(([k,t])=>el("a",{href:"#"+k,textContent:t,...(k===p?{"aria-current":"page"}:{})})));
+ if(revealObserver){revealObserver.disconnect();revealObserver=null}
+ main.className="wrap "+(p==="home"?"home":"page");main.replaceChildren(...PAGES[p]());if(top)scrollTo(0,0);
+ if(["home","about","join"].includes(p)&&"IntersectionObserver"in window&&!matchMedia("(prefers-reduced-motion: reduce)").matches){
+  revealObserver=new IntersectionObserver(entries=>entries.forEach(entry=>entry.target.classList.toggle("is-visible",entry.isIntersecting)),{threshold:.18});
+  main.querySelectorAll(".hero2, .path li, .why article, .faq-list details, .welcome-poster, .band, .about-intro, .about-explore, .join-choice").forEach(item=>{item.classList.add("slide-ready");revealObserver.observe(item)});
+ }}
+$("brand").textContent=$("foot").textContent=CLUB.name;$("foottag").textContent=CLUB.tagline;
+addEventListener("hashchange",()=>render(true));
+render();
+(async()=>{try{
+ if(window.supabase){
+  const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+  db=makeSupabaseAdapter(client);
+  supabaseAuth=client;
+  const{data}=await client.auth.getSession();
+  uid=data.session?.user?.id||null;
+  admin=data.session?.user?.email==="nuon.sclub@gmail.com";
+  client.auth.onAuthStateChange((_event,session)=>{uid=session?.user?.id||null;admin=session?.user?.email==="nuon.sclub@gmail.com";render(true)});
+ }
+}catch(e){console.error("Supabase initialization failed",e)}ready=true;
+ if(["status","faq","desk"].includes(location.hash.slice(1))||admin)render()})();
+</script>
+
+</body></html>
