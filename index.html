@@ -303,7 +303,11 @@ coordinator:{title:"Coordinator application",pages:[
   ["Commitment and responsibility",[["hours","How many hours per week can you dedicate to the club?","number"],["meetings","Are you willing to attend coordinator meetings?","radio",YN],["manage","Are you willing to manage projects and deadlines?","radio",YN],["term","Can you commit to the position for an agreed term?","radio",YN]]]]}]}};
 
 const STATUSES=["Received","Under review","Interview","Accepted","Not accepted"];
-let db=null,uid=null,admin=false,ready=false,last=null,revealObserver=null,supabaseAuth=null;
+let db=null,uid=null,admin=false,ready=false,last=null,revealObserver=null,supabaseAuth=null,emailVerified=false;
+const isEmailVerified=user=>{
+ if(!user)return false;
+ return !!(user.email_confirmed_at||user.confirmed_at||user.app_metadata?.provider==="google");
+};
 const SUPABASE_URL="https://muedecrgdmmeyeyfxytm.supabase.co";
 const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im11ZWRlY3JnZG1tZXlleWZ4eXRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTQzOTQsImV4cCI6MjExMzI3MDM5NH0.1XNETLvAOL3PJqy1LNXZo1nw5Jlg6QC1FEnIU0YJOv0";
 function makeSupabaseAdapter(client){
@@ -471,34 +475,43 @@ function join(){
 
 function form(f){
  const F=FORMS[f],i=step[f],pg=F.pages[i],a=drafts[f],end=i===F.pages.length-1,err=el("p",{className:"err",role:"alert"});
- if(!uid||!supabaseAuth){
+ if(!uid||!supabaseAuth||!emailVerified){
   const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
   const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create a password"});
   const msg=el("p",{role:"status"});
   email.oninput=()=>{a.email=email.value;keep()};
-  const verify=el("button",{type:"button",textContent:"Verify email"});
-  const signIn=el("button",{type:"button",className:"alt",textContent:"Sign in"});
+  const verify=el("button",{type:"button",textContent:"Create account & verify email"});
+  const signIn=el("button",{type:"button",className:"alt",textContent:"Sign in with password"});
+  const google=el("button",{type:"button",className:"alt",textContent:"Sign in with Google"});
+  const reset=el("button",{type:"button",className:"alt",textContent:"Send password reset email"});
   verify.onclick=async()=>{
    if(!email.value.trim()||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}
    verify.disabled=true;
-   const{error}=await supabaseAuth.auth.signUp({
-    email:email.value.trim(),
-    password:password.value,
-    options:{data:{application_role:f},emailRedirectTo:location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f}
-   });
-   msg.textContent=error?"Verification could not be started: "+error.message:"Check "+email.value.trim()+" for a verification link.";
+   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
+   const{data,error}=await supabaseAuth.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:redirect,data:{application_role:f}}});
+   if(error){msg.textContent="Account could not be created: "+error.message;verify.disabled=false;return}
+   if(data.session?.user&&!isEmailVerified(data.session.user)){await supabaseAuth.auth.signOut()}
+   msg.textContent="Check "+email.value.trim()+" for a verification link. The password will become usable after verification.";
    verify.disabled=false;
   };
   signIn.onclick=async()=>{
-   if(!email.value.trim()||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}
+   if(!email.value.trim()||password.value.length<8){msg.textContent="Enter your email and existing password.";return}
    signIn.disabled=true;
    const{data,error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});
    if(error){msg.textContent="Sign-in failed: "+error.message;signIn.disabled=false;return}
+   const{data:userData}=await supabaseAuth.auth.getUser();
+   if(!isEmailVerified(userData.user)){msg.textContent="Your email is not verified. Open the verification link in Google/Gmail first.";await supabaseAuth.auth.signOut();signIn.disabled=false;return}
    const role=data.user?.user_metadata?.application_role;
    if(role&&role!==f){msg.textContent="This account was created for the "+(role==="coordinator"?"coordinator":"member")+" application.";signIn.disabled=false;await supabaseAuth.auth.signOut();return}
    a.email=email.value.trim();keep();render(true);
   };
-  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"You need a verified email to submit the "+F.title.toLowerCase()+"."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},verify,signIn),msg);
+  google.onclick=async()=>{
+   google.disabled=true;
+   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
+   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
+   if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
+  };
+  const gate=card(el("h3",{textContent:"Verify and sign in"}),el("p",{textContent:"Create an account, verify your email, then use your password to sign in. Google sign-in verifies the Google email automatically."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},verify,signIn,google),msg);
   return[el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
@@ -540,9 +553,10 @@ function form(f){
    return !opt&&!String(a[k]||"").trim();
   });
   if(missing){err.textContent="Please answer: "+missing[1];return}
-  if(!uid||!supabaseAuth){err.textContent="Please sign in or create a verified account on the Application status page before submitting.";location.hash="status";return}
+  if(!uid||!supabaseAuth||!emailVerified){err.textContent="Please verify your email and sign in before submitting.";location.hash="status";return}
   const userResult=await supabaseAuth.auth.getUser();
   const sessionUser=userResult.data.user;
+  if(!isEmailVerified(sessionUser)){err.textContent="Please verify your email before submitting.";await supabaseAuth.auth.signOut();render(true);return}
   const sessionEmail=sessionUser?.email?.toLowerCase();
   if(sessionEmail&&String(a.email||"").trim().toLowerCase()!==sessionEmail){err.textContent="Use the same verified email address you signed in with.";return}
   const verifiedRole=sessionUser?.user_metadata?.application_role;
@@ -574,21 +588,68 @@ function done(){
 
 function status(){
  const box=card(el("p",{textContent:ready?"Checking…":"Loading…"}));
- if(ready&&(!db||!uid)){
+ if(ready&&(!db||!uid||!emailVerified)){
   const email=el("input",{type:"email",required:true,placeholder:"Email address"});
-  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Password"});
+  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create or enter password"});
   const msg=el("p",{role:"status"});
-  const signIn=el("button",{textContent:"Sign in"});
-  const signUp=el("button",{type:"button",className:"alt",textContent:"Create account"});
-  signIn.onclick=async()=>{if(!email.value||password.value.length<8)return;signIn.disabled=true;const{error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});msg.textContent=error?"Sign-in failed: "+error.message:"Signed in.";signIn.disabled=false};
-  signUp.onclick=async()=>{if(!email.value||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}signUp.disabled=true;const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";const{error}=await supabaseAuth.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:redirect}});msg.textContent=error?error.message:"Check "+email.value.trim()+" for a verification email.";signUp.disabled=false};
-  box.replaceChildren(el("h3",{textContent:"Sign in or create a verified account"}),el("p",{textContent:"Use the same email you entered on your application."}),el("div",{className:"f"},el("label",{textContent:"Email"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},signIn,signUp),msg);
- }else if(ready&&uid){
+  const signIn=el("button",{textContent:"Sign in with password"});
+  const verify=el("button",{type:"button",className:"alt",textContent:"Create account & verify email"});
+  const google=el("button",{type:"button",className:"alt",textContent:"Sign in with Google"});
+  signIn.onclick=async()=>{
+   if(!email.value||password.value.length<8){msg.textContent="Enter your email and existing password.";return}
+   signIn.disabled=true;
+   const{data,error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});
+   if(error){msg.textContent="Sign-in failed: "+error.message;signIn.disabled=false;return}
+   const{data:userData}=await supabaseAuth.auth.getUser();
+   if(!isEmailVerified(userData.user)){msg.textContent="Your email is not verified. Open the verification link in Google/Gmail first.";await supabaseAuth.auth.signOut();signIn.disabled=false;return}
+   msg.textContent="Signed in.";
+   signIn.disabled=false;
+  };
+  verify.onclick=async()=>{
+   if(!email.value.trim()||password.value.length<8){msg.textContent="Enter a valid email and a password of at least 8 characters.";return}
+   verify.disabled=true;
+   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";
+   const{data,error}=await supabaseAuth.auth.signUp({email:email.value.trim(),password:password.value,options:{emailRedirectTo:redirect}});
+   if(error){msg.textContent="Account could not be created: "+error.message;verify.disabled=false;return}
+   if(data.session?.user&&!isEmailVerified(data.session.user)){await supabaseAuth.auth.signOut()}
+   msg.textContent="Check "+email.value.trim()+" for a verification link. The password will become usable after verification.";
+   verify.disabled=false;
+  };
+  google.onclick=async()=>{
+   google.disabled=true;
+   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";
+   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
+   if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
+  };
+  reset.onclick=async()=>{
+   if(!email.value.trim()){msg.textContent="Enter the email address for the password reset.";return}
+   reset.disabled=true;
+   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";
+   const{error}=await supabaseAuth.auth.resetPasswordForEmail(email.value.trim(),{redirectTo:redirect});
+   msg.textContent=error?"Password reset could not be started: "+error.message:"Check "+email.value.trim()+" for the password reset link.";
+   reset.disabled=false;
+  };
+  box.replaceChildren(el("h3",{textContent:"Verify and sign in"}),el("p",{textContent:"Google verifies the email automatically. Other email addresses receive a verification link before sign-in."}),el("div",{className:"f"},el("label",{textContent:"Email"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},verify,signIn,google,reset),msg);
+ }else if(ready&&uid&&emailVerified){
   const signOut=el("button",{type:"button",className:"alt",textContent:"Sign out",onclick:async()=>{await supabaseAuth.auth.signOut();render(true)}});
+  const newPassword=el("input",{type:"password",required:true,minLength:8,placeholder:"New password"});
+  const confirmPassword=el("input",{type:"password",required:true,minLength:8,placeholder:"Confirm password"});
+  const passwordMsg=el("p",{role:"status"});
+  const setPassword=el("button",{type:"button",textContent:"Create or change password"});
+  setPassword.onclick=async()=>{
+   if(newPassword.value.length<8){passwordMsg.textContent="Use a password of at least 8 characters.";return}
+   if(newPassword.value!==confirmPassword.value){passwordMsg.textContent="The two passwords do not match.";return}
+   setPassword.disabled=true;
+   const{error}=await supabaseAuth.auth.updateUser({password:newPassword.value});
+   passwordMsg.textContent=error?"Password could not be saved: "+error.message:"Your password has been created and can now be used to sign in.";
+   if(!error){newPassword.value="";confirmPassword.value=""}
+   setPassword.disabled=false;
+  };
+  const passwordCard=card(el("h3",{textContent:"Account password"}),el("p",{textContent:"Because your email is now verified, you may create or change your own password."}),el("div",{className:"f"},el("label",{textContent:"New password"}),newPassword),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),setPassword,passwordMsg);
   (async()=>{try{const out=[];for(const f in FORMS){const s=await db.doc(f+"/"+uid).get();if(!s.exists)continue;
     const r=await db.doc("status_"+f+"/"+uid).get();
    out.push(el("h3",{textContent:FORMS[f].title}),el("p",{},el("span",{className:"pill",textContent:r.exists?r.data().status:"Received"})," sent "+new Date(s.data().at).toLocaleDateString()))}
-  box.replaceChildren(...(out.length?out:[el("p",{textContent:"You have not sent an application yet."}),el("a",{href:"#home",textContent:"Choose an application"})]),signOut)}catch(x){box.replaceChildren(el("p",{className:"err",textContent:"Your status could not be loaded. Please reload the page."}),signOut)}})();
+  box.replaceChildren(passwordCard,...(out.length?out:[el("p",{textContent:"You have not sent an application yet."}),el("a",{href:"#home",textContent:"Choose an application"})]),signOut)}catch(x){box.replaceChildren(passwordCard,el("p",{className:"err",textContent:"Your status could not be loaded. Please reload the page."}),signOut)}})();
   }
  return[el("h2",{textContent:"Application status"}),box]}
 
@@ -661,8 +722,9 @@ render();
   supabaseAuth=client;
   const{data}=await client.auth.getSession();
   uid=data.session?.user?.id||null;
+  emailVerified=isEmailVerified(data.session?.user);
   admin=data.session?.user?.email==="nuon.sclub@gmail.com";
-  client.auth.onAuthStateChange((_event,session)=>{uid=session?.user?.id||null;admin=session?.user?.email==="nuon.sclub@gmail.com";render(true)});
+  client.auth.onAuthStateChange((_event,session)=>{uid=session?.user?.id||null;emailVerified=isEmailVerified(session?.user);admin=session?.user?.email==="nuon.sclub@gmail.com";render(true)});
  }
 }catch(e){console.error("Supabase initialization failed",e)}ready=true;
  if(["status","faq","desk"].includes(location.hash.slice(1))||admin)render()})();
