@@ -307,6 +307,7 @@ let db=null,uid=null,authUser=null,admin=false,ready=false,last=null,revealObser
 const usesGoogleProvider=user=>user?.app_metadata?.provider==="google"||(user?.app_metadata?.providers||[]).includes("google");
 const isEmailVerified=user=>!!(user&&(user.email_confirmed_at||user.confirmed_at||usesGoogleProvider(user)));
 const needsAccountSetup=user=>!!(usesGoogleProvider(user)&&!user.user_metadata?.portal_onboarding_complete);
+const isValidClubPassword=password=>password.length>=8&&/[0-9]/.test(password)&&/[^A-Za-z0-9\s]/.test(password);
 const SUPABASE_URL="https://uekwcjzfuavbhgevvjmn.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_v8_IfY0N1rRsndGLok-hhQ_xYitB3op";
 function makeSupabaseAdapter(client){
@@ -474,15 +475,15 @@ function join(){
 
 function accountSetup(f){
  const user=authUser;
- const username=el("input",{type:"text",required:true,minLength:3,maxLength:32,value:user?.user_metadata?.username||"",placeholder:"Choose a username"});
- const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create a NUØN password"});
- const confirmPassword=el("input",{type:"password",required:true,minLength:8,placeholder:"Confirm NUØN password"});
+ const username=el("input",{type:"text",required:true,minLength:3,maxLength:32,autocomplete:"username",value:user?.user_metadata?.username||"",placeholder:"Choose a username"});
+ const password=el("input",{type:"password",required:true,minLength:8,autocomplete:"new-password",placeholder:"Create a NUØN password"});
+ const confirmPassword=el("input",{type:"password",required:true,minLength:8,autocomplete:"new-password",placeholder:"Confirm NUØN password"});
  const message=el("p",{role:"status"});
  const save=el("button",{type:"button",textContent:"Save and continue to application"});
  save.onclick=async()=>{
   const name=username.value.trim();
   if(name.length<3||name.length>32){message.textContent="Choose a username between 3 and 32 characters.";return}
-  if(password.value.length<8){message.textContent="Use a password of at least 8 characters.";return}
+  if(!isValidClubPassword(password.value)){message.textContent="Use at least 8 characters, including at least one number and one special character.";return}
   if(password.value!==confirmPassword.value){message.textContent="The two passwords do not match.";return}
   save.disabled=true;
   const{data,error}=await supabaseAuth.auth.updateUser({password:password.value,data:{username:name,portal_onboarding_complete:true,application_role:f}});
@@ -495,11 +496,19 @@ function accountSetup(f){
   keep();
   render(true);
  };
- return[card(el("h3",{textContent:"Set up your account"}),el("p",{textContent:"Google verified your email. Create a separate NUØN password here; never enter your Google password on this site. Later, sign in with your verified email and NUØN password."}),el("div",{className:"f"},el("label",{textContent:"Username"}),username),el("div",{className:"f"},el("label",{textContent:"Create NUØN password"}),password),el("div",{className:"f"},el("label",{textContent:"Confirm NUØN password"}),confirmPassword),save,message)]
+ return[card(el("h3",{textContent:"Set up your Science Club account"}),el("p",{textContent:"Google verified your email. Now choose a username and a separate password for this Science Club application. Never enter your Google password here."}),el("div",{className:"f"},el("label",{textContent:"Username"}),username),el("div",{className:"f"},el("label",{textContent:"Create your Science Club password"}),password),el("p",{textContent:"Use at least 8 characters, including at least one number and one special character."}),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),save,message)]
 }
 
 function form(f){
  const F=FORMS[f],i=step[f],pg=F.pages[i],a=drafts[f],end=i===F.pages.length-1,err=el("p",{className:"err",role:"alert"});
+ if(uid&&supabaseAuth&&usesGoogleProvider(authUser)&&a.email&&authUser.email?.toLowerCase()!==a.email.trim().toLowerCase()){
+  const mismatch=card(el("h3",{textContent:"Google account does not match"}),el("p",{textContent:"You entered "+a.email+" but Google returned "+(authUser.email||"a different account")+". Sign out, then continue with the Google account that matches the email you entered."}));
+  const signOut=el("button",{type:"button",textContent:"Sign out and try again"});
+  const message=el("p",{role:"status"});
+  signOut.onclick=async()=>{signOut.disabled=true;const{error}=await supabaseAuth.auth.signOut();if(error){message.textContent="Could not sign out: "+error.message;signOut.disabled=false}};
+  mismatch.append(signOut,message);
+  return[el("h2",{textContent:F.title}),mismatch];
+ }
  if(uid&&supabaseAuth&&emailVerified&&needsAccountSetup(authUser)){
   return[el("h2",{textContent:F.title}),...accountSetup(f)];
  }
@@ -509,12 +518,15 @@ function form(f){
   email.oninput=()=>{a.email=email.value;keep()};
   const google=el("button",{type:"button",textContent:"Continue with Google"});
   google.onclick=async()=>{
+   const enteredEmail=email.value.trim();
+   if(!email.checkValidity()){msg.textContent="Enter a valid email address.";return}
    google.disabled=true;
+   a.email=enteredEmail;keep();
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
-   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
+   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect,queryParams:{login_hint:enteredEmail}}});
    if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
-  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your email and continue to Google to verify it. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
+  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
   return[el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
@@ -632,7 +644,7 @@ function status(){
   const passwordMsg=el("p",{role:"status"});
   const setPassword=el("button",{type:"button",textContent:"Create or change password"});
   setPassword.onclick=async()=>{
-   if(newPassword.value.length<8){passwordMsg.textContent="Use a password of at least 8 characters.";return}
+   if(!isValidClubPassword(newPassword.value)){passwordMsg.textContent="Use at least 8 characters, including at least one number and one special character.";return}
    if(newPassword.value!==confirmPassword.value){passwordMsg.textContent="The two passwords do not match.";return}
    setPassword.disabled=true;
    const{error}=await supabaseAuth.auth.updateUser({password:newPassword.value});
@@ -640,7 +652,7 @@ function status(){
    if(!error){newPassword.value="";confirmPassword.value=""}
    setPassword.disabled=false;
   };
-  const passwordCard=card(el("h3",{textContent:"Account password"}),el("p",{textContent:"Because your email is now verified, you may create or change your own password."}),el("div",{className:"f"},el("label",{textContent:"New password"}),newPassword),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),setPassword,passwordMsg);
+  const passwordCard=card(el("h3",{textContent:"Account password"}),el("p",{textContent:"Because your email is now verified, you may create or change your own password. Use at least 8 characters, including at least one number and one special character."}),el("div",{className:"f"},el("label",{textContent:"New password"}),newPassword),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),setPassword,passwordMsg);
   (async()=>{try{const out=[];for(const f in FORMS){const s=await db.doc(f+"/"+uid).get();if(!s.exists)continue;
     const r=await db.doc("status_"+f+"/"+uid).get();
    out.push(el("h3",{textContent:FORMS[f].title}),el("p",{},el("span",{className:"pill",textContent:r.exists?r.data().status:"Received"})," sent "+new Date(s.data().at).toLocaleDateString()))}
@@ -666,7 +678,7 @@ function faq(){
 const privacy=()=>[card(el("h2",{textContent:"Privacy Policy"}),el("p",{className:"note",textContent:"Effective: December 19, 2026"}),
 el("p",{textContent:"NUØN science club respects your privacy. This policy explains what information we collect through our website, why we collect it, and the choices available to you."}),
 ...[
-["Information We Collect","We collect only general information needed for club applications and communication, such as your name or preferred name, school, grade level, country, email address or selected contact details, availability, interests, and answers to application or help questions. We do not intentionally collect financial information, government identification numbers, passwords, precise location data, or sensitive personal information."],
+["Information We Collect","We collect only general information needed for club applications and communication, such as your name or preferred name, school, grade level, country, email address or selected contact details, availability, interests, and answers to application or help questions. We do not receive your Google password. If you create a separate Science Club password, Supabase Auth processes it for account sign-in. We do not intentionally collect financial information, government identification numbers, precise location data, or sensitive personal information."],
 ["How We Use Information","We use submitted information to review applications, communicate application updates, organize club activities, answer questions, and support safe and fair participation. We do not sell your personal information or use it for advertising."],
 ["Access and Sharing","Application information is available only to you and authorized NUØN science club coordinators who manage memberships and communications. We do not share personal information publicly or with other applicants."],
 ["Saved Drafts","Unfinished application answers may be saved in this browser’s local storage so you can continue later. These drafts remain on the device unless you submit or clear them. Please avoid using this feature on a shared or public device."],
