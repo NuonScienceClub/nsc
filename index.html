@@ -308,8 +308,8 @@ const isEmailVerified=user=>{
  if(!user)return false;
  return !!(user.email_confirmed_at||user.confirmed_at||user.app_metadata?.provider==="google");
 };
-const SUPABASE_URL="https://muedecrgdmmeyeyfxytm.supabase.co";
-const SUPABASE_ANON_KEY="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im11ZWRlY3JnZG1tZXlleWZ4eXRtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc2OTQzOTQsImV4cCI6MjExMzI3MDM5NH0.1XNETLvAOL3PJqy1LNXZo1nw5Jlg6QC1FEnIU0YJOv0";
+const SUPABASE_URL="https://uekwcjzfuavbhgevvjmn.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_v8_IfY0N1rRsndGLok-hhQ_xYitB3op";
 function makeSupabaseAdapter(client){
  return {
   doc(path){
