@@ -505,31 +505,16 @@ function form(f){
  }
  if(!uid||!supabaseAuth||!emailVerified||!usesGoogleProvider(authUser)){
   const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
-  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"NUØN password"});
   const msg=el("p",{role:"status"});
   email.oninput=()=>{a.email=email.value;keep()};
-  const signIn=el("button",{type:"button",className:"alt",textContent:"Sign in with password"});
   const google=el("button",{type:"button",textContent:"Continue with Google"});
-  signIn.onclick=async()=>{
-   if(!email.value.trim()||password.value.length<8){msg.textContent="Enter your email and existing password.";return}
-   signIn.disabled=true;
-   const{data,error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});
-   if(error){msg.textContent="Sign-in failed: "+error.message;signIn.disabled=false;return}
-   const{data:userData}=await supabaseAuth.auth.getUser();
-   if(!isEmailVerified(userData.user)||!usesGoogleProvider(userData.user)){msg.textContent="First verify this account with Google, then create its password.";await supabaseAuth.auth.signOut();signIn.disabled=false;return}
-   const role=data.user?.user_metadata?.application_role;
-   if(role&&role!==f){msg.textContent="This account was created for the "+(role==="coordinator"?"coordinator":"member")+" application.";signIn.disabled=false;await supabaseAuth.auth.signOut();return}
-   a.email=email.value.trim();keep();render(true);
-  };
   google.onclick=async()=>{
    google.disabled=true;
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
    const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
    if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
-  const loginForm=el("div",{hidden:true},el("div",{className:"f"},el("label",{textContent:"Verified email address"}),email),el("div",{className:"f"},el("label",{textContent:"NUØN password (not your Google password)"}),password),el("div",{className:"row"},signIn));
-  const toggleLogin=el("button",{type:"button",className:"alt",textContent:"Already set up? Sign in with NUØN password",onclick:()=>{loginForm.hidden=!loginForm.hidden;toggleLogin.textContent=loginForm.hidden?"Already set up? Sign in with NUØN password":"Hide email sign-in"}});
-  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Continue to Google to verify your email. This site never asks for or receives your Google password. After verification, create a separate NUØN password."}),google,toggleLogin,loginForm,msg);
+  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your email and continue to Google to verify it. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
   return[el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
