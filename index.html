@@ -404,12 +404,8 @@ function makeSupabaseAdapter(client){
  };
 }
 const drafts={member:{},coordinator:{}},step={member:0,coordinator:0};
-try{
- Object.assign(drafts,JSON.parse(localStorage.getItem("drafts"))||{});
- const savedSteps=JSON.parse(localStorage.getItem("application-steps"))||{};
- for(const f of Object.keys(step))if(Number.isInteger(savedSteps[f])&&savedSteps[f]>=0&&savedSteps[f]<FORMS[f].pages.length)step[f]=savedSteps[f];
-}catch(e){}
-const keep=()=>{try{localStorage.setItem("drafts",JSON.stringify(drafts));localStorage.setItem("application-steps",JSON.stringify(step))}catch(e){}};
+try{Object.assign(drafts,JSON.parse(localStorage.getItem("drafts"))||{})}catch(e){}
+const keep=()=>{try{localStorage.setItem("drafts",JSON.stringify(drafts))}catch(e){}};
 
 const $=id=>document.getElementById(id),main=$("main");
 function el(tag,props,...kids){const n=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k.startsWith("on"))n[k]=v;else if(k in n&&k!=="list")n[k]=v;else n.setAttribute(k,v)}n.append(...kids.filter(x=>x!=null&&x!==false));return n}
@@ -504,11 +500,6 @@ function accountSetup(f){
 
 function form(f){
  const F=FORMS[f],i=step[f],pg=F.pages[i],a=drafts[f],end=i===F.pages.length-1,err=el("p",{className:"err",role:"alert"});
- const expectedEmail=String(a.email||"").trim().toLowerCase();
- const accountEmail=String(authUser?.email||"").trim().toLowerCase();
- if(uid&&emailVerified&&usesGoogleProvider(authUser)&&expectedEmail&&accountEmail!==expectedEmail){
-  return[el("h2",{textContent:F.title}),card(el("h3",{textContent:"Use the same Google email"}),el("p",{textContent:"The Google account you selected does not match the email you entered. Sign out and continue with that email's Google account."}),el("button",{type:"button",textContent:"Sign out and try again",onclick:async()=>{await supabaseAuth.auth.signOut()}}))];
- }
  if(uid&&supabaseAuth&&emailVerified&&needsAccountSetup(authUser)){
   return[el("h2",{textContent:F.title}),...accountSetup(f)];
  }
@@ -531,17 +522,14 @@ function form(f){
    a.email=email.value.trim();keep();render(true);
   };
   google.onclick=async()=>{
-   const requestedEmail=email.value.trim();
-   if(!requestedEmail||!email.checkValidity()){msg.textContent="Enter a valid email address first.";return}
-   a.email=requestedEmail;keep();
    google.disabled=true;
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
-   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect,queryParams:{login_hint:requestedEmail}}});
+   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
    if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
-  const loginForm=el("div",{hidden:true},el("div",{className:"f"},el("label",{textContent:"NUØN password (not your Google password)"}),password),el("div",{className:"row"},signIn));
-  const toggleLogin=el("button",{type:"button",className:"alt",textContent:"Already set up? Sign in",onclick:()=>{loginForm.hidden=!loginForm.hidden;toggleLogin.textContent=loginForm.hidden?"Already set up? Sign in":"Hide sign-in"}});
-  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your email, then continue to Google to verify it. This site never asks for or receives your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,toggleLogin,loginForm,msg);
+  const loginForm=el("div",{hidden:true},el("div",{className:"f"},el("label",{textContent:"Verified email address"}),email),el("div",{className:"f"},el("label",{textContent:"NUØN password (not your Google password)"}),password),el("div",{className:"row"},signIn));
+  const toggleLogin=el("button",{type:"button",className:"alt",textContent:"Already set up? Sign in with NUØN password",onclick:()=>{loginForm.hidden=!loginForm.hidden;toggleLogin.textContent=loginForm.hidden?"Already set up? Sign in with NUØN password":"Hide email sign-in"}});
+  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Continue to Google to verify your email. This site never asks for or receives your Google password. After verification, create a separate NUØN password."}),google,toggleLogin,loginForm,msg);
   return[el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
@@ -576,7 +564,7 @@ function form(f){
  const send=el("button",{type:"submit",textContent:end?"Submit application":"Next page"});
  const fm=el("form",{noValidate:false},...pg.sections.flatMap(([t,fs])=>[el("h3",{textContent:t}),...fs.map(field)]),
   end&&el("p",{className:"note"},"By submitting you agree to the ",el("a",{href:"#privacy",textContent:"privacy statement"}),"."),err,
-  el("div",{className:"row"},i?el("button",{type:"button",className:"alt",textContent:"Back",onclick:()=>{step[f]--;keep();render(true)}}):el("span"),send));
+  el("div",{className:"row"},i?el("button",{type:"button",className:"alt",textContent:"Back",onclick:()=>{step[f]--;render(true)}}):el("span"),send));
  fm.onsubmit=async e=>{e.preventDefault();err.textContent="";
   const missing=pg.sections.flatMap(s=>s[1]).find(([k,,t,,opt])=>{
    if(f==="coordinator"&&k==="contact_detail")return a.contact&&!String(a[k]||(a.contact==="Email"?a.email||"":"" )).trim();
@@ -591,12 +579,12 @@ function form(f){
   if(sessionEmail&&String(a.email||"").trim().toLowerCase()!==sessionEmail){err.textContent="Use the same verified email address you signed in with.";return}
   const verifiedRole=sessionUser?.user_metadata?.application_role;
   if(verifiedRole&&verifiedRole!==f){err.textContent="This verified account was created for the "+(verifiedRole==="coordinator"?"coordinator":"member")+" application. Use a separate account for this application.";return}
-  if(!end){step[f]++;keep();render(true);return}
+  if(!end){step[f]++;render(true);return}
   const bad=F.pages.findIndex(p=>p.sections.some(s=>s[1].some(([k,,,,opt])=>{
    if(f==="coordinator"&&k==="contact_detail")return a.contact&&!String(a[k]||(a.contact==="Email"?a.email||"":"" )).trim();
    return !opt&&!String(a[k]||"").trim();
   })));
-  if(bad>=0){step[f]=bad;keep();render(true);return}
+  if(bad>=0){step[f]=bad;render(true);return}
   send.disabled=true;send.textContent="Submitting…";
   const answers={...a};let saved=false;
   let emailSent=false;
