@@ -475,8 +475,8 @@ function join(){
 function accountSetup(f){
  const user=authUser;
  const username=el("input",{type:"text",required:true,minLength:3,maxLength:32,value:user?.user_metadata?.username||"",placeholder:"Choose a username"});
- const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create a password"});
- const confirmPassword=el("input",{type:"password",required:true,minLength:8,placeholder:"Confirm password"});
+ const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create a NUØN password"});
+ const confirmPassword=el("input",{type:"password",required:true,minLength:8,placeholder:"Confirm NUØN password"});
  const message=el("p",{role:"status"});
  const save=el("button",{type:"button",textContent:"Save and continue to application"});
  save.onclick=async()=>{
@@ -495,7 +495,7 @@ function accountSetup(f){
   keep();
   render(true);
  };
- return[card(el("h3",{textContent:"Set up your account"}),el("p",{textContent:"Google verified your email. Choose a username and password before continuing. Later, sign in with this verified email address and your password."}),el("div",{className:"f"},el("label",{textContent:"Username"}),username),el("div",{className:"f"},el("label",{textContent:"Create password"}),password),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),save,message)]
+ return[card(el("h3",{textContent:"Set up your account"}),el("p",{textContent:"Google verified your email. Create a separate NUØN password here; never enter your Google password on this site. Later, sign in with your verified email and NUØN password."}),el("div",{className:"f"},el("label",{textContent:"Username"}),username),el("div",{className:"f"},el("label",{textContent:"Create NUØN password"}),password),el("div",{className:"f"},el("label",{textContent:"Confirm NUØN password"}),confirmPassword),save,message)]
 }
 
 function form(f){
@@ -505,11 +505,11 @@ function form(f){
  }
  if(!uid||!supabaseAuth||!emailVerified||!usesGoogleProvider(authUser)){
   const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
-  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create a password"});
+  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"NUØN password"});
   const msg=el("p",{role:"status"});
   email.oninput=()=>{a.email=email.value;keep()};
   const signIn=el("button",{type:"button",className:"alt",textContent:"Sign in with password"});
-  const google=el("button",{type:"button",className:"alt",textContent:"Sign in with Google"});
+  const google=el("button",{type:"button",textContent:"Continue with Google"});
   signIn.onclick=async()=>{
    if(!email.value.trim()||password.value.length<8){msg.textContent="Enter your email and existing password.";return}
    signIn.disabled=true;
@@ -527,7 +527,9 @@ function form(f){
    const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
    if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
-  const gate=card(el("h3",{textContent:"Verify and sign in"}),el("p",{textContent:"First verify your email with Google. Then create a username and password before starting the application. Returning applicants can sign in with their verified email and password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},signIn,google),msg);
+  const loginForm=el("div",{hidden:true},el("div",{className:"f"},el("label",{textContent:"Verified email address"}),email),el("div",{className:"f"},el("label",{textContent:"NUØN password (not your Google password)"}),password),el("div",{className:"row"},signIn));
+  const toggleLogin=el("button",{type:"button",className:"alt",textContent:"Already set up? Sign in with NUØN password",onclick:()=>{loginForm.hidden=!loginForm.hidden;toggleLogin.textContent=loginForm.hidden?"Already set up? Sign in with NUØN password":"Hide email sign-in"}});
+  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Continue to Google to verify your email. This site never asks for or receives your Google password. After verification, create a separate NUØN password."}),google,toggleLogin,loginForm,msg);
   return[el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
@@ -606,10 +608,10 @@ function status(){
  const box=card(el("p",{textContent:ready?"Checking…":"Loading…"}));
  if(ready&&(!db||!uid||!emailVerified)){
   const email=el("input",{type:"email",required:true,placeholder:"Email address"});
-  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"Create or enter password"});
+  const password=el("input",{type:"password",required:true,minLength:8,placeholder:"NUØN password"});
   const msg=el("p",{role:"status"});
   const signIn=el("button",{textContent:"Sign in with password"});
-  const google=el("button",{type:"button",className:"alt",textContent:"Sign in with Google"});
+  const google=el("button",{type:"button",textContent:"Continue with Google"});
   const reset=el("button",{type:"button",className:"alt",textContent:"Send password reset email"});
   signIn.onclick=async()=>{
    if(!email.value||password.value.length<8){msg.textContent="Enter your email and existing password.";return}
@@ -635,7 +637,9 @@ function status(){
    msg.textContent=error?"Password reset could not be started: "+error.message:"Check "+email.value.trim()+" for the password reset link.";
    reset.disabled=false;
   };
-  box.replaceChildren(el("h3",{textContent:"Verify and sign in"}),el("p",{textContent:"Use Google to verify your email first. After account setup, use the verified email and password to sign in."}),el("div",{className:"f"},el("label",{textContent:"Email"}),email),el("div",{className:"f"},el("label",{textContent:"Password"}),password),el("div",{className:"row"},signIn,google,reset),msg);
+  const loginForm=el("div",{hidden:true},el("div",{className:"f"},el("label",{textContent:"Verified email address"}),email),el("div",{className:"f"},el("label",{textContent:"NUØN password (not your Google password)"}),password),el("div",{className:"row"},signIn,reset));
+  const toggleLogin=el("button",{type:"button",className:"alt",textContent:"Already set up? Sign in with NUØN password",onclick:()=>{loginForm.hidden=!loginForm.hidden;toggleLogin.textContent=loginForm.hidden?"Already set up? Sign in with NUØN password":"Hide email sign-in"}});
+  box.replaceChildren(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Continue to Google to verify your email. This site never asks for or receives your Google password. After setup, sign in with your verified email and NUØN password."}),google,toggleLogin,loginForm,msg);
  }else if(ready&&uid&&emailVerified){
   const signOut=el("button",{type:"button",className:"alt",textContent:"Sign out",onclick:async()=>{await supabaseAuth.auth.signOut();render(true)}});
   const newPassword=el("input",{type:"password",required:true,minLength:8,placeholder:"New password"});
