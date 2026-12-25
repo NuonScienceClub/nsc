@@ -492,7 +492,7 @@ function accountSetup(f){
  const password=el("input",{type:"password",required:true,minLength:8,autocomplete:"new-password",placeholder:"Create a NUØN password"});
  const confirmPassword=el("input",{type:"password",required:true,minLength:8,autocomplete:"new-password",placeholder:"Confirm NUØN password"});
  const message=el("p",{role:"status"});
- const save=el("button",{type:"button",textContent:"Save and continue to application"});
+ const save=el("button",{type:"button",textContent:"Next"});
  save.onclick=async()=>{
   const name=username.value.trim();
   if(name.length<3||name.length>32){message.textContent="Choose a username between 3 and 32 characters.";return}
@@ -509,7 +509,7 @@ function accountSetup(f){
   keep();
   render(true);
  };
- return[card(el("h3",{textContent:"Set up your Science Club account"}),el("p",{textContent:"Google verified your email. Now choose a username and a separate password for this Science Club application. Never enter your Google password here."}),el("div",{className:"f"},el("label",{textContent:"Username"}),username),el("div",{className:"f"},el("label",{textContent:"Create your Science Club password"}),password),el("p",{textContent:"Use at least 8 characters, including at least one number and one special character."}),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),save,message)]
+ return[el("p",{className:"eyebrow",textContent:"Step 2 of 3 · Create your account"}),card(el("h3",{textContent:"Google verified your email"}),el("p",{textContent:"Choose a username and a separate password for your Science Club account. Never enter your Google password here."}),el("div",{className:"f"},el("label",{textContent:"Username"}),username),el("div",{className:"f"},el("label",{textContent:"Create your Science Club password"}),password),el("p",{textContent:"Use at least 8 characters, including at least one number and one special character."}),el("div",{className:"f"},el("label",{textContent:"Confirm password"}),confirmPassword),save,message)]
 }
 
 function form(f){
@@ -542,7 +542,7 @@ function form(f){
    if(error){try{localStorage.removeItem(PENDING_APPLICATION_KEY)}catch(storageError){console.error("Could not clear the pending application",storageError)}msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
   const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
-  return[el("h2",{textContent:F.title}),gate];
+  return[el("p",{className:"eyebrow",textContent:"Step 1 of 3 · Verify your email"}),el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
   if(f==="coordinator"&&k==="contact_detail"){
@@ -605,7 +605,7 @@ function form(f){
   saved=saved||emailSent;
   last={f,answers,saved,email:!emailSent};if(saved){drafts[f]={};step[f]=0;keep()}location.hash="done"};
  const applicationCard=card(fm);applicationCard.classList.add("application-card");
- return[el("h2",{textContent:F.title}),f==="member"?el("p",{className:"important",textContent:"No prior experience is needed, and it won’t affect your application. Sharing skills or projects is optional. Your honest estimate of the time you can give each week is important so we can plan well."}):null,el("ol",{className:"steps"},...F.pages.map((p,j)=>el("li",{className:j===i?"on":j<i?"past":"",textContent:"Page "+(j+1)+": "+p.tab}))),applicationCard].filter(x=>x!==null&&x!==false)}
+ return[el("p",{className:"eyebrow",textContent:"Step 3 of 3 · Application"}),el("h2",{textContent:F.title}),f==="member"?el("p",{className:"important",textContent:"No prior experience is needed, and it won’t affect your application. Sharing skills or projects is optional. Your honest estimate of the time you can give each week is important so we can plan well."}):null,el("ol",{className:"steps"},...F.pages.map((p,j)=>el("li",{className:j===i?"on":j<i?"past":"",textContent:"Page "+(j+1)+": "+p.tab}))),applicationCard].filter(x=>x!==null&&x!==false)}
 
 function done(){
  if(!last)return[card(el("h2",{textContent:"No application sent yet"}),el("a",{href:"#home",textContent:"Go to the welcome page"}))];
