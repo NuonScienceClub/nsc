@@ -308,6 +308,19 @@ const usesGoogleProvider=user=>user?.app_metadata?.provider==="google"||(user?.a
 const isEmailVerified=user=>!!(user&&(user.email_confirmed_at||user.confirmed_at||usesGoogleProvider(user)));
 const needsAccountSetup=user=>!!(usesGoogleProvider(user)&&!user.user_metadata?.portal_onboarding_complete);
 const isValidClubPassword=password=>password.length>=8&&/[0-9]/.test(password)&&/[^A-Za-z0-9\s]/.test(password);
+const PENDING_APPLICATION_KEY="nuon.pendingApplication";
+function pendingApplication(){
+ try{const value=localStorage.getItem(PENDING_APPLICATION_KEY);return value==="member"||value==="coordinator"?value:null}
+ catch(error){console.error("Could not read the pending application",error);return null}
+}
+function restorePendingApplication(user){
+ const route=pendingApplication();
+ if(!route||!user||!usesGoogleProvider(user))return;
+ try{localStorage.removeItem(PENDING_APPLICATION_KEY)}
+ catch(error){console.error("Could not clear the pending application",error)}
+ const target=location.pathname+location.search+"#"+route;
+ if(location.pathname+location.search+location.hash!==target)history.replaceState(null,"",target);
+}
 const SUPABASE_URL="https://uekwcjzfuavbhgevvjmn.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_v8_IfY0N1rRsndGLok-hhQ_xYitB3op";
 function makeSupabaseAdapter(client){
@@ -520,11 +533,13 @@ function form(f){
   google.onclick=async()=>{
    const enteredEmail=email.value.trim();
    if(!email.checkValidity()){msg.textContent="Enter a valid email address.";return}
+   try{localStorage.setItem(PENDING_APPLICATION_KEY,f)}
+   catch(error){msg.textContent="Your application step could not be saved in this browser. Enable browser storage and try again.";return}
    google.disabled=true;
    a.email=enteredEmail;keep();
-   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
+   const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname;
    const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
-   if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
+   if(error){try{localStorage.removeItem(PENDING_APPLICATION_KEY)}catch(storageError){console.error("Could not clear the pending application",storageError)}msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
   const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
   return[el("h2",{textContent:F.title}),gate];
@@ -711,7 +726,7 @@ function desk(){
 
 const PAGES={home,about,join,member:()=>form("member"),coordinator:()=>form("coordinator"),faq,status,privacy,done,desk};
 function render(top){
- const h=location.hash.slice(1),p=PAGES[h]?h:"home";
+ const h=location.hash.slice(1),p=PAGES[h]?h:(pendingApplication()||"home");
  $("nav").replaceChildren(...[["home","Welcome"],["about","About us"],["join","Join"],admin&&["desk","Desk"]].filter(Boolean).map(([k,t])=>el("a",{href:"#"+k,textContent:t,...(k===p?{"aria-current":"page"}:{})})));
  if(revealObserver){revealObserver.disconnect();revealObserver=null}
  main.className="wrap "+(p==="home"?"home":"page");main.replaceChildren(...PAGES[p]());if(top)scrollTo(0,0);
@@ -729,10 +744,11 @@ render();
   supabaseAuth=client;
   const{data}=await client.auth.getSession();
   authUser=data.session?.user||null;
+  restorePendingApplication(authUser);
   uid=authUser?.id||null;
   emailVerified=isEmailVerified(authUser);
   admin=data.session?.user?.email==="nuon.sclub@gmail.com";
-  client.auth.onAuthStateChange((_event,session)=>{authUser=session?.user||null;uid=authUser?.id||null;emailVerified=isEmailVerified(authUser);admin=authUser?.email?.toLowerCase()==="nuon.sclub@gmail.com";render(true)});
+  client.auth.onAuthStateChange((_event,session)=>{authUser=session?.user||null;restorePendingApplication(authUser);uid=authUser?.id||null;emailVerified=isEmailVerified(authUser);admin=authUser?.email?.toLowerCase()==="nuon.sclub@gmail.com";render(true)});
  }
 }catch(e){console.error("Supabase initialization failed",e)}ready=true;
  if(["status","faq","desk"].includes(location.hash.slice(1))||admin)render()})();
