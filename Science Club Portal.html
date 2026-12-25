@@ -523,7 +523,7 @@ function form(f){
    google.disabled=true;
    a.email=enteredEmail;keep();
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#"+f;
-   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect,queryParams:{login_hint:enteredEmail}}});
+   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
    if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
   const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
