@@ -321,6 +321,19 @@ function restorePendingApplication(user){
  const target=location.pathname+location.search+"#"+route;
  if(location.pathname+location.search+location.hash!==target)history.replaceState(null,"",target);
 }
+function readOAuthReturnError(){
+ const query=new URLSearchParams(location.search),fragment=new URLSearchParams(location.hash.slice(1));
+ const error=query.get("error")||fragment.get("error");
+ if(!error)return"";
+ const route=pendingApplication();
+ for(const params of [query,fragment])for(const key of ["error","error_code","error_description","sb"])params.delete(key);
+ const search=query.toString(),hash=route||"";
+ history.replaceState(null,"",(location.pathname+(search?"?"+search:""))+(hash?"#"+hash:""));
+ return error==="server_error"
+  ?"Google returned you here, but sign-in could not finish because Supabase could not complete its connection to Google. No account setup was completed. Please contact the club administrator to check the Google OAuth client settings."
+  :"Google sign-in could not be completed. Please try again.";
+}
+const authReturnError=readOAuthReturnError();
 const SUPABASE_URL="https://uekwcjzfuavbhgevvjmn.supabase.co";
 const SUPABASE_ANON_KEY="sb_publishable_v8_IfY0N1rRsndGLok-hhQ_xYitB3op";
 function makeSupabaseAdapter(client){
@@ -527,7 +540,7 @@ function form(f){
  }
  if(!uid||!supabaseAuth||!emailVerified||!usesGoogleProvider(authUser)){
   const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
-  const msg=el("p",{role:"status"});
+  const msg=el("p",{role:"status",textContent:authReturnError});
   email.oninput=()=>{a.email=email.value;keep()};
   const google=el("button",{type:"button",textContent:"Continue with Google"});
   google.onclick=async()=>{
