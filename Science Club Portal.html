@@ -555,11 +555,12 @@ function form(f){
  }
  if(!uid||!supabaseAuth||!emailVerified||!usesGoogleProvider(authUser)){
   const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
-  const msg=el("p",{role:"status",textContent:authReturnError});
+  const msg=el("p",{role:"status",textContent:authReturnError||(!ready?"Loading sign-in…":!supabaseAuth?"Sign-in could not load. Check your connection and reload the page":"")});
   email.oninput=()=>{a.email=email.value;keep()};
   const consent=emailPreferenceChoice(f,a);
-  const google=el("button",{type:"button",textContent:"Continue with Google"});
+  const google=el("button",{type:"button",textContent:"Continue with Google",disabled:!ready||!supabaseAuth});
   google.onclick=async()=>{
+   if(!ready||!supabaseAuth){msg.textContent=ready?"Sign-in could not load. Check your connection and reload the page.":"Please wait for sign-in to finish loading.";return}
    const enteredEmail=email.value.trim();
    if(!email.checkValidity()){msg.textContent="Enter a valid email address.";return}
    if(typeof a.email_updates_opt_in!=="boolean"){msg.textContent="Choose one email option before continuing.";return}
@@ -658,11 +659,12 @@ function status(){
  if(ready&&(!db||!uid||!emailVerified)){
   const email=el("input",{type:"email",required:true,placeholder:"Email address"});
   const password=el("input",{type:"password",required:true,minLength:8,placeholder:"NUØN password"});
-  const msg=el("p",{role:"status"});
-  const signIn=el("button",{textContent:"Sign in with password"});
-  const google=el("button",{type:"button",textContent:"Continue with Google"});
-  const reset=el("button",{type:"button",className:"alt",textContent:"Send password reset email"});
+  const msg=el("p",{role:"status",textContent:supabaseAuth?"":"Sign-in could not load. Check your connection and reload the page."});
+  const signIn=el("button",{textContent:"Sign in with password",disabled:!supabaseAuth});
+  const google=el("button",{type:"button",textContent:"Continue with Google",disabled:!supabaseAuth});
+  const reset=el("button",{type:"button",className:"alt",textContent:"Send password reset email",disabled:!supabaseAuth});
   signIn.onclick=async()=>{
+   if(!supabaseAuth){msg.textContent="Sign-in could not load. Check your connection and reload the page.";return}
    if(!email.value||password.value.length<8){msg.textContent="Enter your email and existing password.";return}
    signIn.disabled=true;
    const{data,error}=await supabaseAuth.auth.signInWithPassword({email:email.value.trim(),password:password.value});
@@ -673,6 +675,7 @@ function status(){
    signIn.disabled=false;
   };
   google.onclick=async()=>{
+   if(!supabaseAuth){msg.textContent="Sign-in could not load. Check your connection and reload the page.";return}
    google.disabled=true;
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";
    try{
@@ -684,6 +687,7 @@ function status(){
    }
   };
   reset.onclick=async()=>{
+   if(!supabaseAuth){msg.textContent="Sign-in could not load. Check your connection and reload the page.";return}
    if(!email.value.trim()){msg.textContent="Enter the email address for the password reset.";return}
    reset.disabled=true;
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";
