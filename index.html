@@ -38,6 +38,13 @@ textarea{min-height:96px;resize:vertical}
 .opts{display:flex;flex-wrap:wrap;gap:8px}
 .opts label{font-weight:500;margin:0;border:1px solid var(--line);border-radius:20px;padding:6px 14px;cursor:pointer;display:flex;gap:8px;align-items:center}
 .opts label:has(:checked){background:var(--cyanbg);border-color:var(--teal)}
+.email-consent{display:grid;gap:10px;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 18px}
+.email-consent legend{font-size:16px;font-weight:700}
+.email-consent p{margin:0}
+.email-consent .choice{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);border-radius:10px;padding:12px;background:#fff;cursor:pointer}
+.email-consent .choice input{margin-top:4px;flex:0 0 auto}
+.email-consent .choice-copy{display:grid;gap:4px}
+.email-consent .choice-copy span{font-weight:400}
 input[type=radio],input[type=checkbox]{accent-color:var(--teal)}
 button{font:600 15px var(--body);background:var(--teal);color:#fff;border:2px solid var(--teal);border-radius:8px;padding:10px 20px;cursor:pointer}
 button.alt{background:#fff;color:var(--teal)}button:disabled{opacity:.6;cursor:default}
@@ -438,8 +445,16 @@ const $=id=>document.getElementById(id),main=$("main");
 function el(tag,props,...kids){const n=document.createElement(tag);for(const[k,v]of Object.entries(props||{})){if(k.startsWith("on"))n[k]=v;else if(k in n&&k!=="list")n[k]=v;else n.setAttribute(k,v)}n.append(...kids.filter(x=>x!=null&&x!==false));return n}
 const card=(...k)=>el("section",{className:"card"},...k);
 const fields=f=>FORMS[f].pages.flatMap(p=>p.sections.flatMap(s=>s[1]));
-const answersText=(f,a)=>FORMS[f].title+"\n\n"+fields(f).map(([k,l])=>l+"\n"+([].concat(a[k]||"—").join(", "))).join("\n\n");
-const answerList=(f,a)=>el("dl",{},...fields(f).flatMap(([k,l])=>[el("dt",{textContent:l}),el("dd",{textContent:[].concat(a[k]||"—").join(", ")})]));
+const emailPreferenceText=a=>a.email_updates_opt_in===true?"Application messages + optional club updates":a.email_updates_opt_in===false?"Application messages only":"Not recorded";
+const emailPreferenceChoice=(f,a)=>el("fieldset",{className:"email-consent"},
+ el("legend",{textContent:"Choose how NUØN may email you"}),
+ el("p",{textContent:"Google shares your email address and basic profile details with Supabase Auth to verify your sign-in. NUØN uses your verified email and application answers to create your club account and process this application. We never receive your Google password. Application status messages are separate from optional club updates."}),
+ ...[[false,"Application only (required)","Use your email for account setup, application review, and necessary messages about this application."],[true,"Application + optional club emails","Also receive occasional club news, science news, science fairs, holiday events and activity updates. This is optional and does not affect your application."]].map(([updates,title,description])=>el("label",{className:"choice"},el("input",{type:"radio",name:"email-updates-"+f,value:updates?"optional":"application",required:true,checked:a.email_updates_opt_in===updates,onchange:()=>{a.email_updates_opt_in=updates;a.email_updates_consent_at=new Date().toISOString();keep()}}),el("span",{className:"choice-copy"},el("strong",{textContent:title}),el("span",{textContent:description})))),
+ el("p",{}, "You can stop optional emails at any time by contacting ",el("a",{href:"mailto:nuon.sclub@gmail.com",textContent:"nuon.sclub@gmail.com"}),"."),
+ el("p",{},el("a",{href:"#privacy",textContent:"Read our Privacy Policy"}))
+);
+const answersText=(f,a)=>FORMS[f].title+"\n\n"+fields(f).map(([k,l])=>l+"\n"+([].concat(a[k]||"—").join(", "))).join("\n\n")+"\n\nEmail preference\n"+emailPreferenceText(a);
+const answerList=(f,a)=>el("dl",{},...fields(f).flatMap(([k,l])=>[el("dt",{textContent:l}),el("dd",{textContent:[].concat(a[k]||"—").join(", ")})]),el("dt",{textContent:"Email preference"}),el("dd",{textContent:emailPreferenceText(a)}));
 const clubEmail="nuon.sclub@gmail.com";
 const formspreeEndpoint="https://formspree.io/f/mrpkaddz";
 const mailLink=(to,subject,body)=>"mailto:"+encodeURI(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
@@ -542,10 +557,12 @@ function form(f){
   const email=el("input",{type:"email",required:true,value:a.email||"",placeholder:"name@example.com"});
   const msg=el("p",{role:"status",textContent:authReturnError});
   email.oninput=()=>{a.email=email.value;keep()};
+  const consent=emailPreferenceChoice(f,a);
   const google=el("button",{type:"button",textContent:"Continue with Google"});
   google.onclick=async()=>{
    const enteredEmail=email.value.trim();
    if(!email.checkValidity()){msg.textContent="Enter a valid email address.";return}
+   if(typeof a.email_updates_opt_in!=="boolean"){msg.textContent="Choose one email option before continuing.";return}
    try{localStorage.setItem(PENDING_APPLICATION_KEY,f)}
    catch(error){msg.textContent="Your application step could not be saved in this browser. Enable browser storage and try again.";return}
    google.disabled=true;
@@ -554,7 +571,7 @@ function form(f){
    const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
    if(error){try{localStorage.removeItem(PENDING_APPLICATION_KEY)}catch(storageError){console.error("Could not clear the pending application",storageError)}msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
   };
-  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),google,msg);
+  const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),consent,google,msg);
   return[el("p",{className:"eyebrow",textContent:"Step 1 of 3 · Verify your email"}),el("h2",{textContent:F.title}),gate];
  }
  const field=([k,l,type="text",opts,optional])=>{const id=f+"_"+k,req=!optional;
@@ -587,10 +604,11 @@ function form(f){
   Object.assign(c,{id,required:req,value:a[k]||""});c.oninput=()=>{a[k]=c.value;keep()};
   return el("div",{className:"f"},el("label",{htmlFor:id,textContent:l+(optional?" (optional)":"")}),c)};
  const send=el("button",{type:"submit",textContent:end?"Submit application":"Next page"});
- const fm=el("form",{noValidate:false},...pg.sections.flatMap(([t,fs])=>[el("h3",{textContent:t}),...fs.map(field)]),
+ const fm=el("form",{noValidate:false},i===0?emailPreferenceChoice(f,a):null,...pg.sections.flatMap(([t,fs])=>[el("h3",{textContent:t}),...fs.map(field)]),
   end&&el("p",{className:"note"},"By submitting you agree to the ",el("a",{href:"#privacy",textContent:"privacy statement"}),"."),err,
   el("div",{className:"row"},i?el("button",{type:"button",className:"alt",textContent:"Back",onclick:()=>{step[f]--;render(true)}}):el("span"),send));
  fm.onsubmit=async e=>{e.preventDefault();err.textContent="";
+  if(typeof a.email_updates_opt_in!=="boolean"){err.textContent="Choose an email preference before continuing.";return}
   const missing=pg.sections.flatMap(s=>s[1]).find(([k,,t,,opt])=>{
    if(f==="coordinator"&&k==="contact_detail")return a.contact&&!String(a[k]||(a.contact==="Email"?a.email||"":"" )).trim();
    return !opt&&!String(a[k]||"").trim();
@@ -703,15 +721,17 @@ function faq(){
   btn.disabled=false};
  return[el("h2",{textContent:"Questions and help"}),card(el("div",{className:"faq-list"},q("Who can join?","High school students who are curious about science."),q("Do I need experience?","No. Prior experience is not required and will not affect your application. Any skills or projects you want to share are completely optional."),q("How important is weekly availability?","It matters a lot for planning meetings and sharing project work. Please give us an honest idea of how much time you can contribute."),q("What is the difference between a member and a coordinator?","Members take part in activities and projects. Coordinators also help organize them and support the team."),q("How do I know if I was accepted?","Open the Application status page while signed in to the same account you applied with."),q("Can I change my application?","Yes. Submitting the same form again replaces your earlier answers."))),card(fm,mine)]}
 
-const privacy=()=>[card(el("h2",{textContent:"Privacy Policy"}),el("p",{className:"note",textContent:"Effective: December 19, 2026"}),
+const privacy=()=>[card(el("h2",{textContent:"Privacy Policy"}),el("p",{className:"note",textContent:"Updated: December 27, 2026"}),
 el("p",{textContent:"NUØN science club respects your privacy. This policy explains what information we collect through our website, why we collect it, and the choices available to you."}),
 ...[
-["Information We Collect","We collect only general information needed for club applications and communication, such as your name or preferred name, school, grade level, country, email address or selected contact details, availability, interests, and answers to application or help questions. We do not receive your Google password. If you create a separate Science Club password, Supabase Auth processes it for account sign-in. We do not intentionally collect financial information, government identification numbers, precise location data, or sensitive personal information."],
-["How We Use Information","We use submitted information to review applications, communicate application updates, organize club activities, answer questions, and support safe and fair participation. We do not sell your personal information or use it for advertising."],
-["Access and Sharing","Application information is available only to you and authorized NUØN science club coordinators who manage memberships and communications. We do not share personal information publicly or with other applicants."],
+["Information We Collect","We collect information needed for club applications and communication, including your name or preferred name, school, grade level, country, email address or selected contact details, availability, interests, application or help answers, and your choice about optional club emails. When you use Google sign-in, Google shares your email address and basic profile details with Supabase Auth to verify your account. We do not receive your Google password. If you create a separate Science Club password, Supabase Auth processes it for account sign-in. We do not intentionally collect financial information, government identification numbers, precise location data, or sensitive personal information."],
+["How We Use Information","We use submitted information to create and secure your account, review applications, send necessary application-status messages, organize club activities, answer questions, and support safe and fair participation. Optional club news and event emails are sent only if you choose that option. We do not sell your personal information or use it for advertising."],
+["Google Sign-in and Service Providers","Google and Supabase Auth process information needed to verify your Google sign-in and create your account. Application submissions are sent through Formspree and stored in Supabase so authorized NUØN coordinators can review them. These services are used to operate the application and communication features."],
+["Email Preferences","Application-related messages are necessary to process your application. You can choose application-related messages only, or also opt in to occasional club news, science news, fairs, holiday events, and activity updates. The optional emails are not required to apply and do not affect application decisions. You can withdraw your optional email choice at any time by contacting nuon.sclub@gmail.com."],
+["Access and Sharing","Application information is available to you and authorized NUØN science club coordinators who manage applications, memberships, and communications. We do not share personal information publicly or with other applicants."],
 ["Saved Drafts","Unfinished application answers may be saved in this browser’s local storage so you can continue later. These drafts remain on the device unless you submit or clear them. Please avoid using this feature on a shared or public device."],
 ["Retention","We keep submitted information only for as long as it is reasonably needed for the application, club participation, communication, or recordkeeping. You may request correction or deletion where applicable."],
-["Your Choices","You may choose not to provide optional information. You may ask a club coordinator to correct or delete your submitted information, subject to limited records that must be kept for legitimate club purposes."],
+["Your Choices","You may choose application-related emails only, opt in to optional club emails, or withdraw that optional choice later by contacting a coordinator. You may also ask a club coordinator to correct or delete your submitted information, subject to limited records that must be kept for legitimate club purposes."],
 ["Security","We use reasonable administrative and technical measures to protect submitted information. No internet system is completely secure, so please do not submit sensitive or unnecessary personal information."],
 ["Contact Us","For privacy questions or requests, contact NUØN science club at nuon.sclub@gmail.com."]
 ].flatMap(([h,t])=>[el("h3",{textContent:h}),el("p",{textContent:t})]),
