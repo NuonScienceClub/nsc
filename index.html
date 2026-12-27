@@ -568,8 +568,14 @@ function form(f){
    google.disabled=true;
    a.email=enteredEmail;keep();
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname;
-   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
-   if(error){try{localStorage.removeItem(PENDING_APPLICATION_KEY)}catch(storageError){console.error("Could not clear the pending application",storageError)}msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
+   try{
+    const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
+    if(error)throw error;
+   }catch(error){
+    try{localStorage.removeItem(PENDING_APPLICATION_KEY)}catch(storageError){console.error("Could not clear the pending application",storageError)}
+    msg.textContent="Google sign-in failed: "+(error instanceof Error?error.message:String(error));
+    google.disabled=false;
+   }
   };
   const gate=card(el("h3",{textContent:"Verify your email"}),el("p",{textContent:"Enter your Gmail and continue to Google to verify it. After Google sends you back, create your Science Club username and password here. This site never asks for your Google password."}),el("div",{className:"f"},el("label",{textContent:"Email address"}),email),consent,google,msg);
   return[el("p",{className:"eyebrow",textContent:"Step 1 of 3 · Verify your email"}),el("h2",{textContent:F.title}),gate];
@@ -669,8 +675,13 @@ function status(){
   google.onclick=async()=>{
    google.disabled=true;
    const redirect=location.protocol==="file:"?undefined:location.origin+location.pathname+"#status";
-   const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
-   if(error){msg.textContent="Google sign-in failed: "+error.message;google.disabled=false}
+   try{
+    const{error}=await supabaseAuth.auth.signInWithOAuth({provider:"google",options:{redirectTo:redirect}});
+    if(error)throw error;
+   }catch(error){
+    msg.textContent="Google sign-in failed: "+(error instanceof Error?error.message:String(error));
+    google.disabled=false;
+   }
   };
   reset.onclick=async()=>{
    if(!email.value.trim()){msg.textContent="Enter the email address for the password reset.";return}
@@ -759,7 +770,7 @@ function desk(){
 
 const PAGES={home,about,join,member:()=>form("member"),coordinator:()=>form("coordinator"),faq,status,privacy,done,desk};
 function render(top){
- const h=location.hash.slice(1),p=PAGES[h]?h:(pendingApplication()||"home");
+ const h=location.hash.slice(1),p=PAGES[h]?h:"home";
  $("nav").replaceChildren(...[["home","Welcome"],["about","About us"],["join","Join"],admin&&["desk","Desk"]].filter(Boolean).map(([k,t])=>el("a",{href:"#"+k,textContent:t,...(k===p?{"aria-current":"page"}:{})})));
  if(revealObserver){revealObserver.disconnect();revealObserver=null}
  main.className="wrap "+(p==="home"?"home":"page");main.replaceChildren(...PAGES[p]());if(top)scrollTo(0,0);
@@ -784,7 +795,7 @@ render();
   client.auth.onAuthStateChange((_event,session)=>{authUser=session?.user||null;restorePendingApplication(authUser);uid=authUser?.id||null;emailVerified=isEmailVerified(authUser);admin=authUser?.email?.toLowerCase()==="nuon.sclub@gmail.com";render(true)});
  }
 }catch(e){console.error("Supabase initialization failed",e)}ready=true;
- if(["status","faq","desk"].includes(location.hash.slice(1))||admin)render()})();
+ if(["status","faq","desk","member","coordinator"].includes(location.hash.slice(1))||admin)render()})();
 </script>
 
 </body></html>
