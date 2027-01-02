@@ -460,6 +460,13 @@ const formspreeEndpoint="https://formspree.io/f/mrpkaddz";
 const mailLink=(to,subject,body)=>"mailto:"+encodeURI(to)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
 const openEmail=(to,subject,body)=>{const link=document.createElement("a");link.href=mailLink(to,subject,body);link.click()};
 const sendToFormspree=async(payload)=>{const response=await fetch(formspreeEndpoint,{method:"POST",headers:{"Accept":"application/json","Content-Type":"application/json"},body:JSON.stringify(payload)});if(!response.ok)throw new Error("Formspree submission failed");return true};
+const sendApplicationNotification=async(payload)=>{
+ const{data:{session}}=await supabaseAuth.auth.getSession();
+ if(!session?.access_token)return false;
+ const response=await fetch(SUPABASE_URL+"/functions/v1/application-email",{method:"POST",headers:{Authorization:"Bearer "+session.access_token,apikey:SUPABASE_ANON_KEY,"Content-Type":"application/json"},body:JSON.stringify(payload)});
+ if(!response.ok)throw new Error("Application notification failed");
+ return true;
+};
 function copyBtn(text){const b=el("button",{type:"button",className:"alt",textContent:"Copy my answers"});const box=el("textarea",{hidden:true,readOnly:true,value:text});
  b.onclick=()=>{const fail=()=>{box.hidden=false;box.select();b.textContent="Select and copy the text below"};try{navigator.clipboard.writeText(text).then(()=>b.textContent="Copied",fail)}catch(e){fail()}};return el("div",{},b,box)}
 
@@ -638,9 +645,9 @@ function form(f){
   send.disabled=true;send.textContent="Submitting…";
   const answers={...a};let saved=false;
   let emailSent=false;
-  try{await sendToFormspree({form_type:FORMS[f].title,name:answers.full_name||"",email:answers.email||answers.contact_detail||"",subject:FORMS[f].title+" - "+(answers.full_name||"Applicant"),message:answersText(f,answers),answers});emailSent=true}catch(x){}
-  if(db&&uid){try{await db.doc(f+"/"+uid).set({answers,at:new Date().toISOString()});saved=true}catch(x){}}
-  saved=saved||emailSent;
+  if(db&&uid){try{await db.doc(f+"/"+uid).set({answers,at:new Date().toISOString()});saved=true;
+   try{await sendApplicationNotification({form_type:f,answers});emailSent=true}catch(notificationError){console.error("Application notification failed",notificationError)}
+  }catch(x){}}
   last={f,answers,saved,email:!emailSent};if(saved){drafts[f]={};step[f]=0;keep()}location.hash="done"};
  const applicationCard=card(fm);applicationCard.classList.add("application-card");
  return[el("p",{className:"eyebrow",textContent:"Step 3 of 3 · Application"}),el("h2",{textContent:F.title}),f==="member"?el("p",{className:"important",textContent:"No prior experience is needed, and it won’t affect your application. Sharing skills or projects is optional. Your honest estimate of the time you can give each week is important so we can plan well."}):null,el("ol",{className:"steps"},...F.pages.map((p,j)=>el("li",{className:j===i?"on":j<i?"past":"",textContent:"Page "+(j+1)+": "+p.tab}))),applicationCard].filter(x=>x!==null&&x!==false)}
